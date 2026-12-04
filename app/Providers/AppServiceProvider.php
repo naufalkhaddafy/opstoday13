@@ -53,6 +53,19 @@ use App\Repositories\Contracts\SessionRepositoryInterface;
 use App\Repositories\Eloquent\SessionRepository;
 use App\Models\Setting;
 use App\Observers\SettingObserver;
+use App\Models\Sow;
+use App\Models\Workplace;
+use App\Observers\SowObserver;
+use App\Observers\WorkplaceObserver;
+use App\Models\UserRotation;
+use App\Policies\RotationPolicy;
+use App\Repositories\Contracts\RotationRepositoryInterface;
+use App\Repositories\Eloquent\RotationRepository;
+use App\Repositories\Contracts\SowRepositoryInterface;
+use App\Repositories\Eloquent\SowRepository;
+use App\Repositories\Contracts\WorkplaceRepositoryInterface;
+use App\Repositories\Eloquent\WorkplaceRepository;
+use Illuminate\Support\Facades\Gate;
 use App\Services\Fingerprint\SqlFingerprintClient;
 use App\Services\Sihepi\HttpSihepiTicketClient;
 use App\Repositories\Contracts\SharePointClientInterface;
@@ -95,6 +108,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SettingRepositoryInterface::class, SettingRepository::class);
         $this->app->bind(SessionRepositoryInterface::class, SessionRepository::class);
         $this->app->bind(SharePointClientInterface::class, GraphSharePointClient::class);
+        $this->app->bind(RotationRepositoryInterface::class, RotationRepository::class);
+        $this->app->bind(SowRepositoryInterface::class, SowRepository::class);
+        $this->app->bind(WorkplaceRepositoryInterface::class, WorkplaceRepository::class);
     }
 
     /**
@@ -113,6 +129,10 @@ class AppServiceProvider extends ServiceProvider
         Ticket::observe(TicketObserver::class);
         Holiday::observe(HolidayObserver::class);
         Setting::observe(SettingObserver::class);
+        Sow::observe(SowObserver::class);
+        Workplace::observe(WorkplaceObserver::class);
+
+        Gate::policy(UserRotation::class, RotationPolicy::class);
 
         Event::listen(
             SocialiteWasCalled::class,

@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, Users, Building, CalendarClock, CalendarRange, TerminalSquare, Ticket as TicketIcon, Activity, ArrowLeft, Settings, MonitorSmartphone, Bot, CheckCircle2 } from 'lucide-react';
+import { BookOpen, FolderGit2, LayoutGrid, Users, Building, CalendarClock, CalendarRange, TerminalSquare, Ticket as TicketIcon, Activity, ArrowLeft, Settings, MonitorSmartphone, Bot, CheckCircle2, ArrowRightLeft, UserCheck, FileCheck, Briefcase, MapPin } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -65,6 +65,29 @@ const rosterItems: NavItem[] = [
     },
 ];
 
+const rotationItems: NavItem[] = [
+    {
+        title: 'Rotation Requests',
+        href: '/rotations/requests',
+        icon: ArrowRightLeft,
+    },
+    {
+        title: 'Assign Rotation',
+        href: '/admin/rotations/assign',
+        icon: UserCheck,
+    },
+    {
+        title: 'Active & History Monitoring',
+        href: '/rotations/monitoring',
+        icon: Activity,
+    },
+    {
+        title: 'Feedback & Evaluation',
+        href: '/rotations/evaluations',
+        icon: FileCheck,
+    },
+];
+
 const managementItems: NavItem[] = [
     {
         title: 'Users',
@@ -100,6 +123,16 @@ const managementItems: NavItem[] = [
         title: 'Account Verification',
         href: VerificationController.index().url,
         icon: Users,
+    },
+    {
+        title: 'SOW Management',
+        href: '/admin/sows',
+        icon: Briefcase,
+    },
+    {
+        title: 'Workplace Sites',
+        href: '/admin/workplaces',
+        icon: MapPin,
     },
 ];
 
@@ -147,9 +180,13 @@ export function AppSidebar() {
                     items={rosterItems.filter((item) => item.title !== 'Leave Approvals' || isSpvOrSuperAdmin)}
                     title="Operational"
                 />
+                <NavMain
+                    items={rotationItems.filter(item => item.title !== 'Assign Rotation' || isSpvOrSuperAdmin)}
+                    title="Rotation Management"
+                />
                 {isSpvOrSuperAdmin && (
                     <NavMain
-                        items={managementItems.filter(item => isSuperAdmin || item.title === 'Account Verification' || item.title === 'Holidays' || item.title === 'Users')}
+                        items={managementItems.filter(item => isSuperAdmin || item.title === 'Account Verification' || item.title === 'Holidays' || item.title === 'Users' || item.title === 'SOW Management' || item.title === 'Workplace Sites')}
                         title="Master Data Management"
                     />
                 )}

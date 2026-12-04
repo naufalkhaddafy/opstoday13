@@ -16,6 +16,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
+use App\Models\UserRotation;
+use App\Models\RotationEvaluation;
 
 #[Fillable(['name', 'email', 'phone_number', 'password', 'company_id', 'group_id', 'employee_id', 'is_verified', 'is_active', 'azure_id'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -124,6 +126,22 @@ class User extends Authenticatable
     public function sharepointInitiatives()
     {
         return $this->belongsToMany(SharePointInitiative::class, 'initiative_user', 'user_id', 'sharepoint_initiative_id');
+    }
+
+    /**
+     * @return HasMany<UserRotation, $this>
+     */
+    public function rotations(): HasMany
+    {
+        return $this->hasMany(UserRotation::class);
+    }
+
+    /**
+     * @return HasMany<RotationEvaluation, $this>
+     */
+    public function rotationEvaluations(): HasMany
+    {
+        return $this->hasMany(RotationEvaluation::class, 'evaluator_id');
     }
 
     public function markLastActive(): void

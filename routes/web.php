@@ -6,6 +6,7 @@ use App\Http\Controllers\LeaveApprovalActionController;
 use App\Http\Controllers\PublicDashboardController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\OverallTicketController;
+use App\Http\Controllers\RotationController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +36,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('tickets', [TicketController::class, 'index'])->name('tickets.index');
     Route::get('tickets/export', [TicketController::class, 'export'])->name('tickets.export');
     Route::get('tickets/overall', [OverallTicketController::class, 'index'])->name('tickets.overall');
+
+    // Rotation Management Routes
+    Route::get('rotations/requests', [RotationController::class, 'requestsIndex'])->name('rotations.requests.index');
+    Route::get('rotations/requests/create', [RotationController::class, 'requestsCreate'])->name('rotations.requests.create');
+    Route::post('rotations/requests', [RotationController::class, 'requestsStore'])->name('rotations.requests.store');
+    Route::get('rotations/monitoring', [RotationController::class, 'monitoring'])->name('rotations.monitoring');
+    Route::get('rotations/evaluations', [RotationController::class, 'evaluationsIndex'])->name('rotations.evaluations.index');
+    Route::post('rotations/{id}/evaluations', [RotationController::class, 'evaluationsStore'])->name('rotations.evaluations.store');
+    Route::post('rotations/check-compatibility', [RotationController::class, 'checkCompatibility'])->name('rotations.check-compatibility');
 });
 
 require __DIR__.'/settings.php';

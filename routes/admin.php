@@ -12,6 +12,9 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\ActiveSessionController;
 use App\Http\Controllers\Admin\LeaveApprovalController;
+use App\Http\Controllers\Admin\RotationController;
+use App\Http\Controllers\Admin\SowController;
+use App\Http\Controllers\Admin\WorkplaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])
@@ -25,6 +28,11 @@ Route::middleware(['auth', 'verified'])
         Route::get('leave-approvals', [LeaveApprovalController::class, 'index'])->name('leave-approvals.index');
         Route::post('leave-approvals/{approval}/approve', [LeaveApprovalController::class, 'approve'])->middleware('throttle:10,1')->name('leave-approvals.approve');
         Route::post('leave-approvals/{approval}/reject', [LeaveApprovalController::class, 'reject'])->middleware('throttle:10,1')->name('leave-approvals.reject');
+
+        // Rotation Assign & Status Review (Otorisasi dikontrol oleh RotationPolicy untuk super_admin, supv, & PIC)
+        Route::get('rotations/assign', [RotationController::class, 'assignIndex'])->name('rotations.assign.index');
+        Route::post('rotations/assign', [RotationController::class, 'assignStore'])->name('rotations.assign.store');
+        Route::post('rotations/{id}/status', [RotationController::class, 'updateStatus'])->name('rotations.status.update');
     });
 
 Route::middleware(['auth', 'verified', 'role:super_admin|supv'])
@@ -42,6 +50,9 @@ Route::middleware(['auth', 'verified', 'role:super_admin|supv'])
         Route::get('pool-accounts', [UserController::class, 'poolAccounts'])->name('pool-accounts.index');
         Route::resource('users', UserController::class);
 
+        // Master Data SOW & Workplace
+        Route::resource('sows', SowController::class)->except(['show']);
+        Route::resource('workplaces', WorkplaceController::class)->except(['show']);
     });
 
 Route::middleware(['auth', 'verified', 'role:super_admin'])

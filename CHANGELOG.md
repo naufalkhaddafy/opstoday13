@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.8.0] - 2026-12-05
+
+### Added
+
+- **Engineer Rotation Management**: Added end-to-end support for `workplace`, `job`, and `combined` (dual Workplace + SOW) rotations, including self-service engineer requests (`/rotations/requests`, `/rotations/requests/create`), direct supervisor/admin assignment (`/admin/rotations/assign`), and active rotation monitoring (`/rotations/monitoring`) with countdown badges and status history tracking (`rotation_histories`).
+- **Master Workplace & SOW CRUD**: Added admin management pages for Master Workplaces (`/admin/workplaces`) and Master Scopes of Work (`/admin/sows`) with designated PIC (`pic_user_id`) assignments, Redis-cached repositories, model observers (`WorkplaceObserver`, `SowObserver`) for automatic cache invalidation, and `RotationMasterSeeder` (`M5 Minesite`, `M2 Minesite`, `Desktop Support`, `Sys & Infra Administrator`).
+- **Rotation Review & Rejection Workflow**: Added a `Tolak` (Reject) action with a confirmation modal requiring a rejection reason (minimum 5 characters), displaying rejection reasons and actor names on rejected requests. Authorized `super_admin`, `supv`, and designated Workplace/SOW PICs (excluding self-requests) via `RotationPolicy` to review, assign, or reject incoming rotation requests.
+- **SOW Compliance & History Comparison**: Added `SowComplianceService` and `SowComparisonCard` to evaluate target SOW requirements against an engineer's previous and active rotation skill history while automatically resolving the engineer's latest `origin_sow_id` and `origin_workplace_id`.
+- **Feedback & Evaluation Hub**: Added post-rotation evaluations (`/rotations/evaluations`) with role-scoped submission restricted strictly to the rotated engineer and designated target PICs, alongside a read-only monitoring view for `super_admin` featuring KPI summary cards, PIC recommendation tracking, server-side filters, and pagination.
+
 ## [v1.7.1] - 2026-10-31
 
 ### Added
