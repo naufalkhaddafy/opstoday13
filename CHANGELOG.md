@@ -5,15 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.8.1] - 2026-12-05
+
+### Added
+
+- **Overlapping Date Prevention**: Blocked engineers and reviewers from submitting or approving rotation requests that overlap with an existing pending or active rotation period. Both the request and approval forms now highlight occupied date ranges and show instant conflict warnings, while still allowing re-submission on dates from previously rejected or cancelled requests.
+- **Active Rotation Scope Update**: Added the ability on Active & History Monitoring for Super Admins, Supervisors, and designated PICs to update ongoing assignments, allowing a Workplace rotation to be upgraded into a Dual Rotation (Workplace & SOW) or adjusted in date with automatic SOW compatibility checks.
+- **Approval Form Safeguards**: Locked the engineer selection field when processing an existing rotation request and prevented the same request from being approved twice.
+
+### Fixed
+
+- **Duplicate Rotation Entries on Approval**: Fixed an issue where approving an engineer's rotation request created a second rotation entry instead of activating the original request. Approved requests now transition directly into an active rotation while preserving the complete request and assignment record.
+
 ## [v1.8.0] - 2026-12-05
 
 ### Added
 
-- **Engineer Rotation Management**: Added end-to-end support for `workplace`, `job`, and `combined` (dual Workplace + SOW) rotations, including self-service engineer requests (`/rotations/requests`, `/rotations/requests/create`), direct supervisor/admin assignment (`/admin/rotations/assign`), and active rotation monitoring (`/rotations/monitoring`) with countdown badges and status history tracking (`rotation_histories`).
-- **Master Workplace & SOW CRUD**: Added admin management pages for Master Workplaces (`/admin/workplaces`) and Master Scopes of Work (`/admin/sows`) with designated PIC (`pic_user_id`) assignments, Redis-cached repositories, model observers (`WorkplaceObserver`, `SowObserver`) for automatic cache invalidation, and `RotationMasterSeeder` (`M5 Minesite`, `M2 Minesite`, `Desktop Support`, `Sys & Infra Administrator`).
-- **Rotation Review & Rejection Workflow**: Added a `Tolak` (Reject) action with a confirmation modal requiring a rejection reason (minimum 5 characters), displaying rejection reasons and actor names on rejected requests. Authorized `super_admin`, `supv`, and designated Workplace/SOW PICs (excluding self-requests) via `RotationPolicy` to review, assign, or reject incoming rotation requests.
-- **SOW Compliance & History Comparison**: Added `SowComplianceService` and `SowComparisonCard` to evaluate target SOW requirements against an engineer's previous and active rotation skill history while automatically resolving the engineer's latest `origin_sow_id` and `origin_workplace_id`.
-- **Feedback & Evaluation Hub**: Added post-rotation evaluations (`/rotations/evaluations`) with role-scoped submission restricted strictly to the rotated engineer and designated target PICs, alongside a read-only monitoring view for `super_admin` featuring KPI summary cards, PIC recommendation tracking, server-side filters, and pagination.
+- **Engineer Rotation Management**: Introduced end-to-end support for Workplace, Job, and Dual (Workplace & SOW) rotations, covering self-service engineer requests, direct supervisor/admin assignment, and an Active & History Monitoring board with remaining-day countdowns.
+- **Master Workplaces & Scopes of Work**: Added management pages for Workplaces (including M5 Minesite and M2 Minesite) and Scopes of Work (including Desktop Support and Sys & Infra Administrator), complete with designated PIC assignments for each location and SOW.
+- **Rotation Review & Rejection Workflow**: Enabled Super Admins, Supervisors, and designated Workplace or SOW PICs (excluding self-submitted requests) to approve and assign incoming requests or reject them with a mandatory reason visible on the request list.
+- **SOW Compatibility & History Comparison**: Added automatic SOW readiness checks comparing target role requirements against an engineer's current assignment and skills gained from prior rotations, alongside automatic detection of the engineer's latest workplace and SOW.
+- **Feedback & Evaluation Hub**: Added post-rotation evaluations restricted exclusively to the rotated engineer and designated target PICs, while giving Super Admins a read-only monitoring view with summary metrics, PIC recommendations, filters, and pagination.
 
 ## [v1.7.1] - 2026-10-31
 

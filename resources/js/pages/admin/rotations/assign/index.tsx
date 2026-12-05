@@ -16,7 +16,8 @@ import {
 import { ArrowLeft, Save, Loader2, MapPin, Briefcase, UserCheck, ShieldAlert, Layers } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { SowComparisonCard } from '@/components/rotations/SowComparisonCard';
-import type { Sow, Workplace, RotationType, SowCompatibilityResult } from '@/types/rotation';
+import { findOverlappingRotationRange, formatRotationRangeLabel } from '@/utils/rotation-date';
+import type { Sow, Workplace, RotationType, SowCompatibilityResult, BookedRotationRange } from '@/types/rotation';
 
 interface EngineerOption {
     id: number;
@@ -25,6 +26,22 @@ interface EngineerOption {
     company_name?: string | null;
     current_sow_id?: number | null;
     current_workplace_id?: number | null;
+    booked_dates?: BookedRotationRange[];
+}
+
+interface AssignRotationSeed {
+    id: number;
+    user_id: number;
+    status?: string;
+    rotation_type?: string;
+    origin_sow_id?: number | null;
+    target_sow_id?: number | null;
+    origin_workplace_id?: number | null;
+    target_workplace_id?: number | null;
+    start_date?: string | null;
+    end_date?: string | null;
+    is_permanent?: boolean;
+    reason?: string | null;
 }
 
 interface AssignIndexProps {
@@ -32,19 +49,8 @@ interface AssignIndexProps {
     workplaces: Workplace[] | { data: Workplace[] };
     engineers: EngineerOption[];
     preselectedUserId?: number | null;
-    preselectedRequest?: {
-        id: number;
-        user_id: number;
-        rotation_type?: string;
-        origin_sow_id?: number | null;
-        target_sow_id?: number | null;
-        origin_workplace_id?: number | null;
-        target_workplace_id?: number | null;
-        start_date?: string | null;
-        end_date?: string | null;
-        is_permanent?: boolean;
-        reason?: string | null;
-    } | null;
+    preselectedRequest?: AssignRotationSeed | null;
+    editingRotation?: AssignRotationSeed | null;
 }
 
 export default function AssignRotationIndex({
@@ -53,57 +59,78 @@ export default function AssignRotationIndex({
     engineers,
     preselectedUserId,
     preselectedRequest,
+    editingRotation,
 }: AssignIndexProps) {
     const sowList = Array.isArray(sows) ? sows : (sows?.data || []);
     const workplaceList = Array.isArray(workplaces) ? workplaces : (workplaces?.data || []);
+    const sourceRotation = editingRotation || preselectedRequest;
+    const isEditing = Boolean(editingRotation);
 
     const initialUserId = preselectedUserId
         ? String(preselectedUserId)
-        : (preselectedRequest?.user_id ? String(preselectedRequest.user_id) : '');
+        : (sourceRotation?.user_id ? String(sourceRotation.user_id) : '');
     const initialEngineer = engineers.find((e) => String(e.id) === initialUserId);
 
-    const { data, setData, post, processing, errors } = useForm({
-        user_id: initialUserId,
-        request_id: preselectedRequest?.id ? String(preselectedRequest.id) : '',
-        rotation_type: (preselectedRequest?.rotation_type || 'job') as RotationType,
-        origin_sow_id: preselectedRequest?.origin_sow_id
-            ? String(preselectedRequest.origin_sow_id)
-            : initialEngineer?.current_sow_id
-              ? String(initialEngineer.current_sow_id)
-              : (sowList[0]?.id ? String(sowList[0].id) : ''),
-        target_sow_id: preselectedRequest?.target_sow_id ? String(preselectedRequest.target_sow_id) : '',
-        origin_workplace_id: preselectedRequest?.origin_workplace_id
-            ? String(preselectedRequest.origin_workplace_id)
-            : initialEngineer?.current_workplace_id
-              ? String(initialEngineer.current_workplace_id)
-              : (workplaceList[0]?.id ? String(workplaceList[0].id) : ''),
-        target_workplace_id: preselectedRequest?.target_workplace_id ? String(preselectedRequest.target_workplace_id) : '',
-        start_date: preselectedRequest?.start_date || new Date().toISOString().split('T')[0],
-        end_date: preselectedRequest?.end_date || '',
-        is_permanent: preselectedRequest?.is_permanent || false,
-        reason: preselectedRequest?.reason || '',
-        override_approved: false,
-        override_reason: '',
-    });
+        const { data, setData, post, put, processing, errors } = useForm({
+            user_id: initialUserId,
+        request_id: !isEditing && preselectedRequest?.id ? String(preselectedRequest.id) : '',
+            rotation_type: (sourceRotation?.rotation_type || 'job') as RotationType,
+            origin_sow_id: sourceRotation?.origin_sow_id
+                ? String(sourceRotation.origin_sow_id)
+                : initialEngineer?.current_sow_id
+                    ? String(initialEngineer.current_sow_id)
+                    : (sowList[0]?.id ? String(sowList[0].id) : ''),
+        target_sow_id: sourceRotation?.target_sow_id ? String(sourceRotation.target_sow_id) : '',
+            origin_workplace_id: sourceRotation?.origin_workplace_id
+                ? String(sourceRotation.origin_workplace_id)
+                : initialEngineer?.current_workplace_id
+                    ? String(initialEngineer.current_workplace_id)
+                    : (workplaceList[0]?.id ? String(workplaceList[0].id) : ''),
+            target_workplace_id: sourceRotation?.target_workplace_id ? String(sourceRotation.target_workplace_id) : '',
+            start_date: sourceRotation?.start_date || new Date().toISOString().split('T')[0],
+            end_date: sourceRotation?.end_date || '',
+            is_permanent: sourceRotation?.is_permanent || false,
+            reason: sourceRotation?.reason || '',
+            override_approved: false,
+            override_reason: '',
+        });
 
-    const [compatibility, setCompatibility] = useState<SowCompatibilityResult | null>(null);
-    const [evaluatingSow, setEvaluatingSow] = useState(false);
+        const [compatibility, setCompatibility] = useState<SowCompatibilityResult | null>(null);
+        const [evaluatingSow, setEvaluatingSow] = useState(false);
 
-    const selectedOriginSow = sowList.find((s) => String(s.id) === data.origin_sow_id);
-    const selectedTargetSow = sowList.find((s) => String(s.id) === data.target_sow_id);
+        const selectedOriginSow = sowList.find((s) => String(s.id) === data.origin_sow_id);
+        const selectedTargetSow = sowList.find((s) => String(s.id) === data.target_sow_id);
+        const selectedEngineer = engineers.find((e) => String(e.id) === data.user_id);
+        const bookedDates = selectedEngineer?.booked_dates ?? [];
 
-    const handleEngineerChange = (userId: string) => {
-        const eng = engineers.find((e) => String(e.id) === userId);
-        setData((prev) => ({
-            ...prev,
-            user_id: userId,
-            origin_sow_id: eng?.current_sow_id ? String(eng.current_sow_id) : prev.origin_sow_id,
-            origin_workplace_id: eng?.current_workplace_id ? String(eng.current_workplace_id) : prev.origin_workplace_id,
-        }));
-    };
+        const conflictingRange = findOverlappingRotationRange(
+            bookedDates,
+            data.start_date,
+            data.end_date,
+            data.is_permanent
+        );
+        const startDateClientError = conflictingRange
+            ? `Engineer sudah memiliki pengajuan atau rotasi aktif pada rentang tanggal ${formatRotationRangeLabel(conflictingRange)}. Silakan pilih tanggal lain.`
+            : undefined;
+        const endDateClientError =
+            !data.is_permanent && data.start_date && data.end_date && data.end_date <= data.start_date
+                ? 'Tanggal selesai harus setelah tanggal mulai rotasi.'
+                : undefined;
+        const startDateError = startDateClientError || errors.start_date;
+        const endDateError = endDateClientError || errors.end_date;
 
-    // Live SOW Compatibility Check (termasuk riwayat rotasi SOW engineer)
-    useEffect(() => {
+        const handleEngineerChange = (userId: string) => {
+            const eng = engineers.find((e) => String(e.id) === userId);
+            setData((prev) => ({
+                ...prev,
+                user_id: userId,
+                origin_sow_id: eng?.current_sow_id ? String(eng.current_sow_id) : prev.origin_sow_id,
+                origin_workplace_id: eng?.current_workplace_id ? String(eng.current_workplace_id) : prev.origin_workplace_id,
+            }));
+        };
+
+        // Live SOW Compatibility Check (termasuk riwayat rotasi SOW engineer)
+        useEffect(() => {
         if ((data.rotation_type === 'job' || data.rotation_type === 'combined') && data.origin_sow_id && data.target_sow_id) {
             setEvaluatingSow(true);
             fetch('/rotations/check-compatibility', {
@@ -133,22 +160,33 @@ export default function AssignRotationIndex({
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (startDateClientError || endDateClientError) {
+            return;
+        }
+        if (editingRotation) {
+            put(`/admin/rotations/${editingRotation.id}`);
+            return;
+        }
         post('/admin/rotations/assign');
     };
 
     return (
         <>
-            <Head title="Penugasan Rotasi Kerja" />
+            <Head title={isEditing ? 'Perbarui Penugasan Rotasi Aktif' : 'Penugasan Rotasi Kerja'} />
             <div className="flex h-full flex-1 flex-col gap-4 p-4 max-w-4xl mx-auto w-full">
                 <Card className="border">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
                         <div>
                             <CardTitle className="text-xl flex items-center gap-2">
                                 <UserCheck className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
-                                Penugasan Rotasi Kerja (Assign Rotation)
+                                {isEditing
+                                    ? 'Perbarui Penugasan Rotasi Aktif'
+                                    : 'Penugasan Rotasi Kerja (Assign Rotation)'}
                             </CardTitle>
                             <CardDescription className="mt-1">
-                                Tetapkan penugasan perpindahan site kerja atau rotasi peran/tugas dengan validasi kesesuaian SOW otomatis.
+                                {isEditing
+                                    ? 'Ubah penugasan aktif atau tingkatkan menjadi Dual Rotation (mis. menambahkan target SOW pada rotasi workplace yang berjalan).'
+                                    : 'Tetapkan penugasan perpindahan site kerja atau rotasi peran/tugas dengan validasi kesesuaian SOW otomatis.'}
                             </CardDescription>
                         </div>
                         <Button variant="outline" asChild size="sm">
@@ -160,6 +198,8 @@ export default function AssignRotationIndex({
 
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
+                            <InputError message={(errors as Record<string, string>).request_id} />
+
                             {/* Pemilihan Engineer */}
                             <div className="space-y-2">
                                 <Label htmlFor="user_id" className="text-sm font-semibold">
@@ -168,6 +208,7 @@ export default function AssignRotationIndex({
                                 <Select
                                     value={data.user_id}
                                     onValueChange={handleEngineerChange}
+                                    disabled={Boolean(sourceRotation)}
                                 >
                                     <SelectTrigger id="user_id">
                                         <SelectValue placeholder="Pilih nama atau NIK engineer..." />
@@ -190,11 +231,10 @@ export default function AssignRotationIndex({
                                     <button
                                         type="button"
                                         onClick={() => setData('rotation_type', 'workplace')}
-                                        className={`p-3.5 rounded-lg border text-left transition-all flex items-start gap-2.5 ${
-                                            data.rotation_type === 'workplace'
+                                        className={`p-3.5 rounded-lg border text-left transition-all flex items-start gap-2.5 ${data.rotation_type === 'workplace'
                                                 ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 ring-1 ring-emerald-600'
                                                 : 'border-border hover:bg-muted/30'
-                                        }`}
+                                            }`}
                                     >
                                         <MapPin className={`h-4.5 w-4.5 mt-0.5 ${data.rotation_type === 'workplace' ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'}`} />
                                         <div>
@@ -208,11 +248,10 @@ export default function AssignRotationIndex({
                                     <button
                                         type="button"
                                         onClick={() => setData('rotation_type', 'job')}
-                                        className={`p-3.5 rounded-lg border text-left transition-all flex items-start gap-2.5 ${
-                                            data.rotation_type === 'job'
+                                        className={`p-3.5 rounded-lg border text-left transition-all flex items-start gap-2.5 ${data.rotation_type === 'job'
                                                 ? 'border-blue-600 bg-blue-50/50 dark:bg-blue-950/30 ring-1 ring-blue-600'
                                                 : 'border-border hover:bg-muted/30'
-                                        }`}
+                                            }`}
                                     >
                                         <Briefcase className={`h-4.5 w-4.5 mt-0.5 ${data.rotation_type === 'job' ? 'text-blue-700 dark:text-blue-400' : 'text-muted-foreground'}`} />
                                         <div>
@@ -226,11 +265,10 @@ export default function AssignRotationIndex({
                                     <button
                                         type="button"
                                         onClick={() => setData('rotation_type', 'combined')}
-                                        className={`p-3.5 rounded-lg border text-left transition-all flex items-start gap-2.5 ${
-                                            data.rotation_type === 'combined'
+                                        className={`p-3.5 rounded-lg border text-left transition-all flex items-start gap-2.5 ${data.rotation_type === 'combined'
                                                 ? 'border-purple-600 bg-purple-50/50 dark:bg-purple-950/30 ring-1 ring-purple-600'
                                                 : 'border-border hover:bg-muted/30'
-                                        }`}
+                                            }`}
                                     >
                                         <Layers className={`h-4.5 w-4.5 mt-0.5 ${data.rotation_type === 'combined' ? 'text-purple-700 dark:text-purple-400' : 'text-muted-foreground'}`} />
                                         <div>
@@ -416,8 +454,22 @@ export default function AssignRotationIndex({
                                         type="date"
                                         value={data.start_date}
                                         onChange={(e) => setData('start_date', e.target.value)}
+                                        aria-invalid={Boolean(startDateError)}
+                                        className={startDateError ? 'border-rose-500 focus-visible:ring-rose-500' : ''}
                                     />
-                                    <InputError message={errors.start_date} />
+                                    {bookedDates.length > 0 && (
+                                        <p className="text-xs text-amber-700 dark:text-amber-400">
+                                            Rentang tanggal terpakai engineer:{' '}
+                                            {bookedDates
+                                                .slice(0, 5)
+                                                .map((item) => formatRotationRangeLabel(item))
+                                                .join(', ')}
+                                            {bookedDates.length > 5
+                                                ? ` (+${bookedDates.length - 5} lainnya)`
+                                                : ''}
+                                        </p>
+                                    )}
+                                    <InputError message={startDateError} />
                                 </div>
 
                                 <div className="space-y-2">
@@ -427,9 +479,12 @@ export default function AssignRotationIndex({
                                     <Input
                                         id="end_date"
                                         type="date"
+                                        min={data.start_date || undefined}
                                         disabled={data.is_permanent}
                                         value={data.end_date}
                                         onChange={(e) => setData('end_date', e.target.value)}
+                                        aria-invalid={Boolean(endDateError)}
+                                        className={endDateError ? 'border-rose-500 focus-visible:ring-rose-500' : ''}
                                     />
                                     <div className="flex items-center space-x-2 pt-1">
                                         <Checkbox
@@ -444,7 +499,7 @@ export default function AssignRotationIndex({
                                             Penugasan Permanen (Tanpa Batas Waktu Rotasi)
                                         </label>
                                     </div>
-                                    <InputError message={errors.end_date} />
+                                    <InputError message={endDateError} />
                                 </div>
                             </div>
 
@@ -468,18 +523,18 @@ export default function AssignRotationIndex({
                             <div className="flex justify-end pt-6 border-t mt-6">
                                 <Button
                                     type="submit"
-                                    disabled={processing}
+                                    disabled={processing || Boolean(startDateClientError) || Boolean(endDateClientError)}
                                     className="bg-emerald-700 hover:bg-emerald-800 text-white"
                                 >
                                     {processing ? (
                                         <>
                                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                            Menyimpan Penugasan...
+                                            {isEditing ? 'Menyimpan Perubahan...' : 'Menyimpan Penugasan...'}
                                         </>
                                     ) : (
                                         <>
                                             <Save className="mr-2 h-4 w-4" />
-                                            Tetapkan Penugasan Rotasi
+                                            {isEditing ? 'Simpan Perubahan Rotasi' : 'Tetapkan Penugasan Rotasi'}
                                         </>
                                     )}
                                 </Button>

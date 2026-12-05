@@ -29,9 +29,11 @@ Route::middleware(['auth', 'verified'])
         Route::post('leave-approvals/{approval}/approve', [LeaveApprovalController::class, 'approve'])->middleware('throttle:10,1')->name('leave-approvals.approve');
         Route::post('leave-approvals/{approval}/reject', [LeaveApprovalController::class, 'reject'])->middleware('throttle:10,1')->name('leave-approvals.reject');
 
-        // Rotation Assign & Status Review (Otorisasi dikontrol oleh RotationPolicy untuk super_admin, supv, & PIC)
+        // Rotation Assign, Edit Active, & Status Review (Otorisasi dikontrol oleh RotationPolicy untuk super_admin, supv, & PIC)
         Route::get('rotations/assign', [RotationController::class, 'assignIndex'])->name('rotations.assign.index');
         Route::post('rotations/assign', [RotationController::class, 'assignStore'])->name('rotations.assign.store');
+        Route::get('rotations/{id}/edit', [RotationController::class, 'edit'])->name('rotations.edit');
+        Route::put('rotations/{id}', [RotationController::class, 'update'])->name('rotations.update');
         Route::post('rotations/{id}/status', [RotationController::class, 'updateStatus'])->name('rotations.status.update');
     });
 

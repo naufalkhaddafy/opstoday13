@@ -46,6 +46,11 @@ interface RotationRepositoryInterface
     public function assignRotation(array $data, int $assignerId): UserRotation;
 
     /**
+     * Update an existing assigned or active rotation (e.g. upgrading workplace to combined by adding SOW).
+     */
+    public function updateActiveRotation(int $id, array $data, int $actorId): UserRotation;
+
+    /**
      * Update rotation status (approve, reject, activate, complete, cancel).
      */
     public function updateStatus(int $id, RotationStatus $status, int $actorId, ?string $reason = null): UserRotation;
@@ -83,4 +88,30 @@ interface RotationRepositoryInterface
      * @return array{total_count: int, needs_action_count: int, my_evaluated_count: int, has_feedback_count: int, pic_evaluated_count: int, waiting_pic_count: int, overall_avg: float|int}
      */
     public function getEvaluationStats(User $actingUser, ?int $scopedUserId = null): array;
+
+    /**
+     * Find an existing pending or active rotation whose date range overlaps the given period.
+     */
+    public function findOverlappingRotation(
+        int $userId,
+        string $startDate,
+        ?string $endDate = null,
+        bool $isPermanent = false,
+        ?int $excludeRotationId = null
+    ): ?UserRotation;
+
+    /**
+     * Get the user's booked date ranges for pending or active rotations.
+     *
+     * @return array<int, array{start_date: string, end_date: string|null, is_permanent: bool, status: string}>
+     */
+    public function getBookedRequestDates(int $userId, ?int $excludeRotationId = null): array;
+
+    /**
+     * Get booked date ranges grouped by user ID for multiple engineers.
+     *
+     * @param  array<int, int>  $userIds
+     * @return array<int, array<int, array{start_date: string, end_date: string|null, is_permanent: bool, status: string}>>
+     */
+    public function getBookedDatesMapForUsers(array $userIds, ?int $excludeRotationId = null): array;
 }

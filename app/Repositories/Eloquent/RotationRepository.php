@@ -18,6 +18,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class RotationRepository implements RotationRepositoryInterface
 {
@@ -305,64 +306,190 @@ class RotationRepository implements RotationRepositoryInterface
     }
 
     /**
-     * Assign a rotation directly by a supervisor/admin.
+     * Assign a rotation directly or approve/activate an existing rotation request.
      */
     public function assignRotation(array $data, int $assignerId): UserRotation
     {
         return DB::transaction(function () use ($data, $assignerId) {
-            $engineer = User::find($data['user_id']);
-            $originSow = !empty($data['origin_sow_id']) ? Sow::find($data['origin_sow_id']) : null;
-            $targetSow = !empty($data['target_sow_id']) ? Sow::find($data['target_sow_id']) : null;
+            $payload = $this->buildAssignmentPayload($data);
+            $payload['status'] = RotationStatus::Active;
+            $payload['assigned_by'] = $assignerId;
 
-            $complianceResult = null;
-            $complianceStatus = null;
-            $complianceNotes = null;
+            $requestId = !empty($data['request_id']) ? (int) $data['request_id'] : null;
+            $previousStatus = null;
 
-            $isJobOrCombined = in_array($data['rotation_type'], [RotationType::Job->value, RotationType::Combined->value]);
-            if ($isJobOrCombined && $targetSow) {
-                $complianceResult = $this->sowComplianceService->evaluateCompatibility($originSow, $targetSow, $engineer);
-                $complianceStatus = !empty($data['override_approved'])
-                    ? SowComplianceStatus::OverrideApproved
-                    : $complianceResult['status'];
-                $complianceNotes = $complianceResult['notes'];
+            if ($requestId !== null) {
+                $rotation = UserRotation::query()->lockForUpdate()->findOrFail($requestId);
 
-                if (!empty($data['override_reason'])) {
-                    $complianceNotes .= ' [Override Note: ' . $data['override_reason'] . ']';
+                if (!in_array($rotation->status, [RotationStatus::Requested, RotationStatus::Draft], true)) {
+                    throw ValidationException::withMessages([
+                        'request_id' => 'Pengajuan rotasi ini sudah diproses sebelumnya.',
+                    ]);
                 }
-            }
 
-            $rotation = UserRotation::create([
-                'user_id' => $data['user_id'],
-                'rotation_type' => $data['rotation_type'],
-                'status' => RotationStatus::Active,
-                'origin_sow_id' => $data['origin_sow_id'] ?? null,
-                'target_sow_id' => $data['target_sow_id'] ?? null,
-                'sow_compliance_status' => $complianceStatus,
-                'sow_compliance_notes' => $complianceNotes,
-                'origin_workplace_id' => $data['origin_workplace_id'] ?? null,
-                'target_workplace_id' => $data['target_workplace_id'] ?? null,
-                'start_date' => $data['start_date'] ?? now()->toDateString(),
-                'end_date' => $data['end_date'] ?? null,
-                'is_permanent' => $data['is_permanent'] ?? false,
-                'assigned_by' => $assignerId,
-                'reason' => $data['reason'] ?? null,
-            ]);
+                if ((int) $rotation->user_id !== (int) $data['user_id']) {
+                    throw ValidationException::withMessages([
+                        'user_id' => 'Engineer tidak sesuai dengan data pengajuan rotasi yang dipilih.',
+                    ]);
+                }
+
+                $this->guardNoOverlappingRotation((int) $data['user_id'], $payload, $requestId);
+
+                $previousStatus = $rotation->status;
+                $rotation->update($payload);
+            } else {
+                $this->guardNoOverlappingRotation((int) $data['user_id'], $payload);
+                $rotation = UserRotation::create($payload);
+            }
 
             RotationHistory::create([
                 'rotation_id' => $rotation->id,
                 'actor_id' => $assignerId,
                 'action' => 'assigned',
-                'state_changes' => [
+                'state_changes' => array_filter([
+                    'from' => $previousStatus?->value,
                     'status' => RotationStatus::Active->value,
                     'rotation_type' => $rotation->rotation_type->value,
-                    'compliance_status' => $complianceStatus?->value,
+                    'compliance_status' => $payload['sow_compliance_status']?->value,
                     'start_date' => $rotation->start_date?->toDateString(),
                     'end_date' => $rotation->end_date?->toDateString(),
+                ], fn ($value) => $value !== null),
+            ]);
+
+            return $rotation;
+        });
+    }
+
+    /**
+     * Update an existing assigned or active rotation (e.g. upgrading workplace to combined by adding SOW).
+     */
+    public function updateActiveRotation(int $id, array $data, int $actorId): UserRotation
+    {
+        return DB::transaction(function () use ($id, $data, $actorId) {
+            $rotation = UserRotation::query()->lockForUpdate()->findOrFail($id);
+
+            if (!in_array($rotation->status, [RotationStatus::Assigned, RotationStatus::Active], true)) {
+                throw ValidationException::withMessages([
+                    'rotation_type' => 'Hanya rotasi berstatus aktif atau ditugaskan yang dapat diperbarui.',
+                ]);
+            }
+
+            if ((int) $rotation->user_id !== (int) $data['user_id']) {
+                throw ValidationException::withMessages([
+                    'user_id' => 'Engineer pada rotasi aktif tidak dapat diubah.',
+                ]);
+            }
+
+            $payload = $this->buildAssignmentPayload($data);
+            $this->guardNoOverlappingRotation((int) $data['user_id'], $payload, $rotation->id);
+
+            $previousState = [
+                'rotation_type' => $rotation->rotation_type?->value,
+                'origin_workplace_id' => $rotation->origin_workplace_id,
+                'target_workplace_id' => $rotation->target_workplace_id,
+                'origin_sow_id' => $rotation->origin_sow_id,
+                'target_sow_id' => $rotation->target_sow_id,
+                'start_date' => $rotation->start_date?->toDateString(),
+                'end_date' => $rotation->end_date?->toDateString(),
+                'is_permanent' => (bool) $rotation->is_permanent,
+            ];
+
+            $rotation->update($payload);
+
+            RotationHistory::create([
+                'rotation_id' => $rotation->id,
+                'actor_id' => $actorId,
+                'action' => 'updated',
+                'state_changes' => [
+                    'from' => $previousState,
+                    'to' => [
+                        'rotation_type' => $rotation->rotation_type->value,
+                        'origin_workplace_id' => $rotation->origin_workplace_id,
+                        'target_workplace_id' => $rotation->target_workplace_id,
+                        'origin_sow_id' => $rotation->origin_sow_id,
+                        'target_sow_id' => $rotation->target_sow_id,
+                        'start_date' => $rotation->start_date?->toDateString(),
+                        'end_date' => $rotation->end_date?->toDateString(),
+                        'is_permanent' => (bool) $rotation->is_permanent,
+                    ],
+                    'compliance_status' => $payload['sow_compliance_status']?->value,
                 ],
             ]);
 
             return $rotation;
         });
+    }
+
+    /**
+     * Build normalized rotation assignment payload with SOW compliance evaluation.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildAssignmentPayload(array $data): array
+    {
+        $engineer = User::find($data['user_id']);
+        $needsSow = in_array($data['rotation_type'], [RotationType::Job->value, RotationType::Combined->value], true);
+        $needsWorkplace = in_array($data['rotation_type'], [RotationType::Workplace->value, RotationType::Combined->value], true);
+
+        $originSowId = $needsSow && !empty($data['origin_sow_id']) ? (int) $data['origin_sow_id'] : null;
+        $targetSowId = $needsSow && !empty($data['target_sow_id']) ? (int) $data['target_sow_id'] : null;
+        $originWorkplaceId = $needsWorkplace && !empty($data['origin_workplace_id']) ? (int) $data['origin_workplace_id'] : null;
+        $targetWorkplaceId = $needsWorkplace && !empty($data['target_workplace_id']) ? (int) $data['target_workplace_id'] : null;
+
+        $originSow = $originSowId ? Sow::find($originSowId) : null;
+        $targetSow = $targetSowId ? Sow::find($targetSowId) : null;
+
+        $complianceStatus = null;
+        $complianceNotes = null;
+
+        if ($needsSow && $targetSow) {
+            $complianceResult = $this->sowComplianceService->evaluateCompatibility($originSow, $targetSow, $engineer);
+            $complianceStatus = !empty($data['override_approved'])
+                ? SowComplianceStatus::OverrideApproved
+                : $complianceResult['status'];
+            $complianceNotes = $complianceResult['notes'];
+
+            if (!empty($data['override_reason'])) {
+                $complianceNotes .= ' [Override Note: ' . $data['override_reason'] . ']';
+            }
+        }
+
+        return [
+            'user_id' => $data['user_id'],
+            'rotation_type' => $data['rotation_type'],
+            'origin_sow_id' => $originSowId,
+            'target_sow_id' => $targetSowId,
+            'sow_compliance_status' => $complianceStatus,
+            'sow_compliance_notes' => $complianceNotes,
+            'origin_workplace_id' => $originWorkplaceId,
+            'target_workplace_id' => $targetWorkplaceId,
+            'start_date' => $data['start_date'] ?? now()->toDateString(),
+            'end_date' => !empty($data['is_permanent']) ? null : ($data['end_date'] ?? null),
+            'is_permanent' => (bool) ($data['is_permanent'] ?? false),
+            'reason' => $data['reason'] ?? null,
+        ];
+    }
+
+    private function guardNoOverlappingRotation(int $userId, array $payload, ?int $excludeRotationId = null): void
+    {
+        $effectiveEndDate = !empty($payload['is_permanent']) ? null : ($payload['end_date'] ?? null);
+        $conflict = $this->findOverlappingRotation(
+            $userId,
+            (string) $payload['start_date'],
+            $effectiveEndDate ? (string) $effectiveEndDate : null,
+            (bool) $payload['is_permanent'],
+            $excludeRotationId
+        );
+
+        if ($conflict !== null) {
+            $rangeLabel = $conflict->end_date
+                ? $conflict->start_date->toDateString() . ' s/d ' . $conflict->end_date->toDateString()
+                : $conflict->start_date->toDateString();
+
+            throw ValidationException::withMessages([
+                'start_date' => "Engineer sudah memiliki pengajuan atau rotasi aktif pada rentang tanggal {$rangeLabel}. Silakan pilih tanggal lain.",
+            ]);
+        }
     }
 
     /**
@@ -632,5 +759,112 @@ class RotationRepository implements RotationRepositoryInterface
             'waiting_pic_count' => $waitingPicCount,
             'overall_avg' => $avgRaw !== null ? round((float) $avgRaw, 1) : 0,
         ];
+    }
+
+    /**
+     * Find an existing pending or active rotation whose date range overlaps the given period.
+     */
+    public function findOverlappingRotation(
+        int $userId,
+        string $startDate,
+        ?string $endDate = null,
+        bool $isPermanent = false,
+        ?int $excludeRotationId = null
+    ): ?UserRotation {
+        $effectiveReqEnd = $isPermanent ? null : ($endDate ?? $startDate);
+
+        return UserRotation::query()
+            ->where('user_id', $userId)
+            ->whereNotNull('start_date')
+            ->when($excludeRotationId !== null, fn ($q) => $q->where('id', '!=', $excludeRotationId))
+            ->whereIn('status', [
+                RotationStatus::Draft->value,
+                RotationStatus::Requested->value,
+                RotationStatus::Assigned->value,
+                RotationStatus::Active->value,
+            ])
+            ->when($effectiveReqEnd !== null, fn ($q) => $q->whereDate('start_date', '<=', $effectiveReqEnd))
+            ->where(function ($q) use ($startDate) {
+                $q->whereDate('end_date', '>=', $startDate)
+                    ->orWhere(function ($fallback) use ($startDate) {
+                        $fallback->whereNull('end_date')
+                            ->whereDate('start_date', '>=', $startDate);
+                    });
+            })
+            ->orderBy('start_date')
+            ->first();
+    }
+
+    /**
+     * Get the user's booked date ranges for pending or active rotations.
+     *
+     * @return array<int, array{start_date: string, end_date: string|null, is_permanent: bool, status: string}>
+     */
+    public function getBookedRequestDates(int $userId, ?int $excludeRotationId = null): array
+    {
+        $items = UserRotation::query()
+            ->where('user_id', $userId)
+            ->whereNotNull('start_date')
+            ->when($excludeRotationId !== null, fn ($q) => $q->where('id', '!=', $excludeRotationId))
+            ->whereIn('status', [
+                RotationStatus::Draft->value,
+                RotationStatus::Requested->value,
+                RotationStatus::Assigned->value,
+                RotationStatus::Active->value,
+            ])
+            ->orderBy('start_date')
+            ->get(['start_date', 'end_date', 'is_permanent', 'status']);
+
+        return $this->mapBookedRanges($items);
+    }
+
+    /**
+     * Get booked date ranges grouped by user ID for multiple engineers.
+     *
+     * @param  array<int, int>  $userIds
+     * @return array<int, array<int, array{start_date: string, end_date: string|null, is_permanent: bool, status: string}>>
+     */
+    public function getBookedDatesMapForUsers(array $userIds, ?int $excludeRotationId = null): array
+    {
+        if (empty($userIds)) {
+            return [];
+        }
+
+        return UserRotation::query()
+            ->whereIn('user_id', $userIds)
+            ->whereNotNull('start_date')
+            ->when($excludeRotationId !== null, fn ($q) => $q->where('id', '!=', $excludeRotationId))
+            ->whereIn('status', [
+                RotationStatus::Draft->value,
+                RotationStatus::Requested->value,
+                RotationStatus::Assigned->value,
+                RotationStatus::Active->value,
+            ])
+            ->orderBy('start_date')
+            ->get(['user_id', 'start_date', 'end_date', 'is_permanent', 'status'])
+            ->groupBy('user_id')
+            ->map(fn (Collection $items) => $this->mapBookedRanges($items))
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{start_date: string, end_date: string|null, is_permanent: bool, status: string}>
+     */
+    private function mapBookedRanges(Collection $items): array
+    {
+        return $items
+            ->unique(fn (UserRotation $rotation) => implode('|', [
+                $rotation->start_date?->toDateString() ?? '',
+                $rotation->end_date?->toDateString() ?? '',
+                $rotation->is_permanent ? '1' : '0',
+            ]))
+            ->map(fn (UserRotation $rotation) => [
+                'start_date' => $rotation->start_date->toDateString(),
+                'end_date' => $rotation->end_date?->toDateString(),
+                'is_permanent' => (bool) $rotation->is_permanent,
+                'status' => $rotation->status->value,
+            ])
+            ->values()
+            ->all();
     }
 }

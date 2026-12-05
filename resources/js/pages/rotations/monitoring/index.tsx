@@ -35,6 +35,7 @@ import {
     User,
     MapPin,
     Briefcase,
+    Pencil,
 } from 'lucide-react';
 import { BRAND_ICON_BOX } from '@/lib/brand';
 import { useDebouncedSearch } from '@/hooks/use-debounced-search';
@@ -295,7 +296,7 @@ export default function RotationMonitoringIndex({
                                                 <TableHead className="w-[180px] text-xs">Periode Rotasi</TableHead>
                                                 <TableHead className="w-[140px] text-xs">Sisa Waktu</TableHead>
                                                 <TableHead className="w-[140px] text-xs">Kesesuaian SOW</TableHead>
-                                                <TableHead className="w-[110px] text-xs text-right">Aksi</TableHead>
+                                                <TableHead className="w-[210px] text-xs text-right">Aksi</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -433,17 +434,32 @@ export default function RotationMonitoringIndex({
 
                                                         {/* Column 7: Action */}
                                                         <TableCell className="align-middle text-right py-3">
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline"
-                                                                asChild
-                                                                className="h-8 px-2.5 text-xs text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
-                                                            >
-                                                                <Link href="/rotations/evaluations">
-                                                                    <MessageSquare className="mr-1 h-3.5 w-3.5" />
-                                                                    Feedback
-                                                                </Link>
-                                                            </Button>
+                                                            <div className="inline-flex items-center justify-end gap-1.5">
+                                                                {rot.can_update && (
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        asChild
+                                                                        className="h-8 px-2.5 text-xs border-blue-600/40 text-blue-700 hover:text-blue-800 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
+                                                                    >
+                                                                        <Link href={`/admin/rotations/${rot.id}/edit`}>
+                                                                            <Pencil className="mr-1 h-3.5 w-3.5" />
+                                                                            {rot.rotation_type === 'workplace' ? 'Edit' : 'Ubah'}
+                                                                        </Link>
+                                                                    </Button>
+                                                                )}
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    asChild
+                                                                    className="h-8 px-2.5 text-xs text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                                                                >
+                                                                    <Link href="/rotations/evaluations">
+                                                                        <MessageSquare className="mr-1 h-3.5 w-3.5" />
+                                                                        Feedback
+                                                                    </Link>
+                                                                </Button>
+                                                            </div>
                                                         </TableCell>
                                                     </TableRow>
                                                 ))

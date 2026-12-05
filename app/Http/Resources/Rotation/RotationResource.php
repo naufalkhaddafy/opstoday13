@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Rotation;
 
+use App\Enums\RotationStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
@@ -60,6 +61,9 @@ class RotationResource extends JsonResource
             ] : null),
             'responsible_pics' => $this->resource->getResponsiblePics(),
             'can_review' => $user ? Gate::forUser($user)->allows('updateStatus', $this->resource) : false,
+            'can_update' => $user && in_array($this->resource->status, [RotationStatus::Assigned, RotationStatus::Active], true)
+                ? Gate::forUser($user)->allows('update', $this->resource)
+                : false,
             'rejection_reason' => $rejectionHistory?->state_changes['reason'] ?? null,
             'rejected_by' => $rejectionHistory?->actor?->name ?? null,
             'start_date' => $this->resource->start_date?->toDateString(),

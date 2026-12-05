@@ -13,11 +13,17 @@ import {
 } from '@/components/ui/select';
 import { ArrowLeft, Save, Loader2, MapPin, Briefcase, Layers } from 'lucide-react';
 import InputError from '@/components/input-error';
-import type { Sow, Workplace, RotationType } from '@/types/rotation';
+import {
+    findOverlappingRotationRange,
+    formatRotationRangeLabel,
+    getLocalTodayIso,
+} from '@/utils/rotation-date';
+import type { Sow, Workplace, RotationType, BookedRotationRange } from '@/types/rotation';
 
 interface CreateRequestProps {
     sows: Sow[] | { data: Sow[] };
     workplaces: Workplace[] | { data: Workplace[] };
+    bookedDates?: BookedRotationRange[];
     currentUser: {
         id: number;
         name: string;
@@ -28,10 +34,12 @@ interface CreateRequestProps {
 export default function RotationRequestCreate({
     sows,
     workplaces,
+    bookedDates = [],
     currentUser,
 }: CreateRequestProps) {
     const sowList = Array.isArray(sows) ? sows : (sows?.data || []);
     const workplaceList = Array.isArray(workplaces) ? workplaces : (workplaces?.data || []);
+    const todayIso = getLocalTodayIso();
 
     const { data, setData, post, processing, errors } = useForm({
         rotation_type: 'workplace' as RotationType,
@@ -41,8 +49,20 @@ export default function RotationRequestCreate({
         reason: '',
     });
 
+    const conflictingRange = findOverlappingRotationRange(bookedDates, data.start_date);
+    const isPastDate = Boolean(data.start_date && data.start_date < todayIso);
+    const dateClientError = isPastDate
+        ? 'Tanggal mulai tidak boleh sebelum hari ini.'
+        : conflictingRange
+          ? `Anda sudah memiliki pengajuan atau rotasi aktif pada rentang tanggal ${formatRotationRangeLabel(conflictingRange)}. Silakan pilih tanggal lain.`
+          : undefined;
+    const startDateError = dateClientError || errors.start_date;
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (dateClientError) {
+            return;
+        }
         post('/rotations/requests');
     };
 
@@ -233,14 +253,28 @@ export default function RotationRequestCreate({
                                 <Input
                                     id="start_date"
                                     type="date"
+                                    min={todayIso}
                                     value={data.start_date}
                                     onChange={(e) => setData('start_date', e.target.value)}
-                                    className="max-w-xs"
+                                    aria-invalid={Boolean(startDateError)}
+                                    className={`max-w-xs ${startDateError ? 'border-rose-500 focus-visible:ring-rose-500' : ''}`}
                                 />
                                 <p className="text-xs text-muted-foreground">
                                     Opsional. Tanggal resmi akan ditentukan bersama supervisor operasional saat approval.
                                 </p>
-                                <InputError message={errors.start_date} />
+                                {bookedDates.length > 0 && (
+                                    <p className="text-xs text-amber-700 dark:text-amber-400">
+                                        Rentang tanggal dengan pengajuan / rotasi aktif:{' '}
+                                        {bookedDates
+                                            .slice(0, 5)
+                                            .map((item) => formatRotationRangeLabel(item))
+                                            .join(', ')}
+                                        {bookedDates.length > 5
+                                            ? ` (+${bookedDates.length - 5} lainnya)`
+                                            : ''}
+                                    </p>
+                                )}
+                                <InputError message={startDateError} />
                             </div>
 
                             {/* Alasan / Justifikasi Pengajuan */}
@@ -263,7 +297,7 @@ export default function RotationRequestCreate({
                             <div className="flex justify-end pt-6 border-t mt-6">
                                 <Button
                                     type="submit"
-                                    disabled={processing}
+                                    disabled={processing || Boolean(dateClientError)}
                                     className="bg-emerald-700 hover:bg-emerald-800 text-white"
                                 >
                                     {processing ? (

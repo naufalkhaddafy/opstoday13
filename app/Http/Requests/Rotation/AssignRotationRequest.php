@@ -3,9 +3,11 @@
 namespace App\Http\Requests\Rotation;
 
 use App\Enums\RotationType;
+use App\Repositories\Contracts\RotationRepositoryInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Validator;
 
 class AssignRotationRequest extends FormRequest
 {
@@ -17,6 +19,7 @@ class AssignRotationRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'request_id' => ['nullable', 'integer', 'exists:user_rotations,id'],
             'user_id' => ['required', 'exists:users,id'],
             'rotation_type' => ['required', new Enum(RotationType::class)],
             'origin_sow_id' => ['nullable', 'exists:sows,id'],
@@ -45,14 +48,62 @@ class AssignRotationRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->has('user_id') || $validator->errors()->has('start_date')) {
+                    return;
+                }
+
+                $userId = (int) $this->input('user_id');
+                $startDate = $this->input('start_date');
+                $isPermanent = (bool) $this->boolean('is_permanent');
+                $endDate = !$isPermanent && $this->filled('end_date') ? (string) $this->input('end_date') : null;
+                $excludeId = $this->excludedRotationId();
+
+                if ($userId > 0 && is_string($startDate)) {
+                    $conflict = app(RotationRepositoryInterface::class)->findOverlappingRotation(
+                        $userId,
+                        $startDate,
+                        $endDate,
+                        $isPermanent,
+                        $excludeId
+                    );
+
+                    if ($conflict !== null) {
+                        $rangeLabel = $conflict->end_date
+                            ? $conflict->start_date->toDateString() . ' s/d ' . $conflict->end_date->toDateString()
+                            : $conflict->start_date->toDateString();
+
+                        $validator->errors()->add(
+                            'start_date',
+                            "Engineer sudah memiliki pengajuan atau rotasi aktif pada rentang tanggal {$rangeLabel}. Silakan pilih tanggal lain."
+                        );
+                    }
+                }
+            },
+        ];
+    }
+
+    protected function excludedRotationId(): ?int
+    {
+        return $this->filled('request_id') ? (int) $this->input('request_id') : null;
+    }
+
     public function messages(): array
     {
         return [
             'user_id.required' => 'Engineer yang akan ditugaskan wajib dipilih.',
             'start_date.required' => 'Tanggal efektif mulai rotasi wajib diisi.',
+            'start_date.date' => 'Format tanggal mulai tidak valid.',
             'target_sow_id.required' => 'Target SOW wajib dipilih.',
             'target_workplace_id.required' => 'Target Lokasi Kerja wajib dipilih.',
             'end_date.required_without' => 'Tanggal selesai rotasi wajib diisi jika bukan rotasi permanen.',
+            'end_date.after' => 'Tanggal selesai harus setelah tanggal mulai rotasi.',
             'override_reason.required_if' => 'Alasan override / justifikasi pendampingan wajib diisi saat menyetujui gap SOW.',
         ];
     }

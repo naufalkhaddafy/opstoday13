@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\RotationStatus;
 use App\Models\Sow;
 use App\Models\User;
 use App\Models\UserRotation;
@@ -14,7 +15,7 @@ class RotationPolicy
 
     public function before(User $user, string $ability): ?bool
     {
-        if ($user->hasRole('super_admin') && $ability !== 'evaluate') {
+        if ($user->hasRole('super_admin') && !in_array($ability, ['evaluate', 'update'], true)) {
             return true;
         }
 
@@ -56,6 +57,19 @@ class RotationPolicy
 
     public function updateStatus(User $user, UserRotation $rotation): bool
     {
+        if ($user->hasRole(['super_admin', 'supv', 'admin'])) {
+            return true;
+        }
+
+        return $rotation->isPic($user) && (int) $user->id !== (int) $rotation->user_id;
+    }
+
+    public function update(User $user, UserRotation $rotation): bool
+    {
+        if (!in_array($rotation->status, [RotationStatus::Assigned, RotationStatus::Active], true)) {
+            return false;
+        }
+
         if ($user->hasRole(['super_admin', 'supv', 'admin'])) {
             return true;
         }

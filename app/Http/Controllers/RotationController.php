@@ -60,6 +60,7 @@ class RotationController extends Controller
         return Inertia::render('rotations/requests/create', [
             'sows' => SowResource::collection($sows)->resolve(),
             'workplaces' => WorkplaceResource::collection($workplaces)->resolve(),
+            'bookedDates' => $this->rotations->getBookedRequestDates($user->id),
             'currentUser' => [
                 'id' => $user->id,
                 'name' => $user->name,

@@ -116,6 +116,7 @@ export interface RotationItem {
     responsible_pics?: ResponsiblePic[];
     can_evaluate?: boolean;
     can_review?: boolean;
+    can_update?: boolean;
     my_evaluator_role?: EvaluatorRole;
     rejection_reason?: string | null;
     rejected_by?: string | null;
@@ -137,6 +138,13 @@ export interface RotationItem {
     histories?: RotationHistoryItem[];
     created_at?: string;
     updated_at?: string;
+}
+
+export interface BookedRotationRange {
+    start_date: string;
+    end_date?: string | null;
+    is_permanent?: boolean;
+    status: string;
 }
 
 export interface SowCompatibilityResult {
