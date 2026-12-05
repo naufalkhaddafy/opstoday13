@@ -32,6 +32,16 @@ class SettingSeeder extends Seeder
 
             // AI Configuration Group
             ['group' => 'AI Integrations', 'key' => 'ai_backfill_days', 'value' => '30', 'type' => 'integer', 'description' => 'Batas waktu (hari) untuk proses Backfill AI'],
+
+            // Mail / SMTP Configuration Group
+            ['group' => 'Mail / SMTP', 'key' => 'mail_mailer', 'value' => (string) config('mail.default', 'log'), 'type' => 'string', 'description' => 'Driver mail aktif (MAIL_MAILER: smtp, log, failover, array)'],
+            ['group' => 'Mail / SMTP', 'key' => 'mail_scheme', 'value' => (string) (config('mail.mailers.smtp.scheme') ?? 'none'), 'type' => 'string', 'description' => 'Skema / enkripsi koneksi SMTP (MAIL_SCHEME: none, smtp, smtps, tls)'],
+            ['group' => 'Mail / SMTP', 'key' => 'mail_host', 'value' => (string) config('mail.mailers.smtp.host', '127.0.0.1'), 'type' => 'string', 'description' => 'Alamat host server SMTP (MAIL_HOST)'],
+            ['group' => 'Mail / SMTP', 'key' => 'mail_port', 'value' => (string) config('mail.mailers.smtp.port', 2525), 'type' => 'integer', 'description' => 'Port server SMTP (MAIL_PORT: 587 / 465 / 2525)'],
+            ['group' => 'Mail / SMTP', 'key' => 'mail_username', 'value' => (string) (config('mail.mailers.smtp.username') ?? ''), 'type' => 'string', 'description' => 'Username autentikasi SMTP (MAIL_USERNAME)'],
+            ['group' => 'Mail / SMTP', 'key' => 'mail_password', 'value' => '', 'type' => 'secret', 'description' => 'Password / App Password SMTP (MAIL_PASSWORD, disimpan terenkripsi; kosongkan jika tetap pakai nilai tersimpan/.env)'],
+            ['group' => 'Mail / SMTP', 'key' => 'mail_from_address', 'value' => (string) config('mail.from.address', 'hello@example.com'), 'type' => 'string', 'description' => 'Alamat email pengirim default (MAIL_FROM_ADDRESS)'],
+            ['group' => 'Mail / SMTP', 'key' => 'mail_from_name', 'value' => (string) config('mail.from.name', config('app.name', 'OpsToday')), 'type' => 'string', 'description' => 'Nama pengirim email default (MAIL_FROM_NAME)'],
         ];
 
         foreach ($settings as $setting) {

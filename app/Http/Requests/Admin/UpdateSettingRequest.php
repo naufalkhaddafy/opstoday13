@@ -24,7 +24,30 @@ class UpdateSettingRequest extends FormRequest
     {
         return [
             'settings' => ['required', 'array'],
-            'settings.*' => ['nullable'], // Since values can be various types, we just allow anything or add basic validation.
+            'settings.*' => ['nullable'],
+            'settings.mail_mailer' => ['sometimes', 'nullable', 'string', 'in:smtp,log,failover,array'],
+            'settings.mail_scheme' => ['sometimes', 'nullable', 'string', 'in:none,smtp,smtps,tls'],
+            'settings.mail_host' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'settings.mail_port' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:65535'],
+            'settings.mail_username' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'settings.mail_password' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'settings.mail_from_address' => ['sometimes', 'nullable', 'email', 'max:255'],
+            'settings.mail_from_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'settings.mail_mailer.in' => 'Driver mail harus salah satu dari: smtp, log, failover, atau array.',
+            'settings.mail_scheme.in' => 'Enkripsi / Scheme mail harus salah satu dari: none, smtp, smtps, atau tls.',
+            'settings.mail_port.integer' => 'Port SMTP harus berupa angka.',
+            'settings.mail_port.min' => 'Port SMTP minimal 1.',
+            'settings.mail_port.max' => 'Port SMTP maksimal 65535.',
+            'settings.mail_from_address.email' => 'Format alamat email pengirim (Mail From Address) tidak valid.',
         ];
     }
 }

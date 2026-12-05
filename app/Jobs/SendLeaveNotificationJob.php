@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Mail\LeaveNotificationMail;
 use App\Models\User;
 use App\Models\UserLeave;
+use App\Services\Mail\MailLogRecorder;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -12,6 +13,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class SendLeaveNotificationJob implements ShouldQueue
 {
@@ -44,7 +46,21 @@ class SendLeaveNotificationJob implements ShouldQueue
             try {
                 Mail::to($target->email)->send($notification);
             } catch (\Exception $e) {
+            } catch (Throwable $e) {
                 Log::error("Failed to send leave email to {$target->email}: " . $e->getMessage());
+                app(MailLogRecorder::class)->markFailed(
+                    $target->email,
+                    $subject,
+                    $e->getMessage(),
+                    LeaveNotificationMail::class,
+                    $target->name,
+                    [
+                        'job' => self::class,
+                        'leave_id' => $this->leave->id,
+                        'notification_type' => $this->type,
+                        'target_user_id' => $target->id,
+                    ]
+                );
             }
         }
 
@@ -58,5 +74,27 @@ class SendLeaveNotificationJob implements ShouldQueue
                 Log::error("Failed to send leave WA to {$target->phone_number}: " . $e->getMessage());
             }
         }
+    }
+
+    public function failed(Throwable $exception): void
+    {
+        $target = $this->targetUser;
+        if (!$target?->email) {
+            return;
+        }
+
+        app(MailLogRecorder::class)->markFailed(
+            $target->email,
+            "Leave Notification ({$this->type})",
+            $exception->getMessage(),
+            LeaveNotificationMail::class,
+            $target->name,
+            [
+                'job' => self::class,
+                'leave_id' => $this->leave->id,
+                'notification_type' => $this->type,
+                'target_user_id' => $target->id,
+            ]
+        );
     }
 }

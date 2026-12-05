@@ -1,21 +1,32 @@
-import { Head, useForm, router } from '@inertiajs/react';
-import { useState, useEffect } from 'react';
-import { Settings as SettingsIcon, Save, Play, Clock, Server, CheckCircle2, Bot, Info } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import axios from 'axios';
+import { Bot, Clock, Eye, EyeOff, Gauge, Info, Mail, Play, Save, Server, Settings as SettingsIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { MailSmtpTestSection } from '@/components/admin/settings/MailSmtpTestSection';
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BRAND_ICON_BOX, BRAND_PAGE_HEADER } from '@/lib/brand';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-import axios from 'axios';
 import { Progress } from '@/components/ui/progress';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import AppLayout from '@/layouts/app-layout';
+import { BRAND_ICON_BOX } from '@/lib/brand';
+import type { BreadcrumbItem } from '@/types';
 
 interface SettingItem {
-    value: string | number;
+    value: string | number | null;
     type: string;
     description: string;
+    has_secret?: boolean;
 }
 
 interface GroupedSettings {
@@ -28,23 +39,67 @@ interface Props {
     grouped_settings: GroupedSettings;
 }
 
+function getGroupTabIcon(group: string) {
+    switch (group) {
+        case 'SLA Threshold':
+            return <Gauge className="h-3.5 w-3.5" />;
+        case 'Scheduler':
+            return <Clock className="h-3.5 w-3.5" />;
+        case 'AI Integrations':
+            return <Bot className="h-3.5 w-3.5" />;
+        case 'Mail / SMTP':
+            return <Mail className="h-3.5 w-3.5" />;
+        default:
+            return <SettingsIcon className="h-3.5 w-3.5" />;
+    }
+}
+
 export default function SettingsIndex({ grouped_settings }: Props) {
+    const { auth } = usePage().props as { auth?: { user?: { email?: string | null } } };
+    const groupKeys = Object.keys(grouped_settings);
+
+    const resolveInitialTab = () => {
+        if (typeof window !== 'undefined') {
+            const urlTab = new URLSearchParams(window.location.search).get('tab');
+            if (urlTab && groupKeys.includes(urlTab)) {
+                return urlTab;
+            }
+        }
+
+        return groupKeys[0] || 'AI Integrations';
+    };
+
     // Transform settings back to a flat key-value object for the form
-    const initialData: Record<string, any> = {};
-    Object.keys(grouped_settings).forEach((group) => {
+    const initialData: Record<string, string | number> = {};
+    groupKeys.forEach((group) => {
         Object.keys(grouped_settings[group]).forEach((key) => {
-            initialData[key] = grouped_settings[group][key].value;
+            initialData[key] = grouped_settings[group][key].value ?? '';
         });
     });
 
-    const { data, setData, post, processing, isDirty } = useForm({
+    const { data, setData, post, processing, isDirty, errors } = useForm({
         settings: initialData,
     });
 
     const [testingCmd, setTestingCmd] = useState<string | null>(null);
     const [activeJobs, setActiveJobs] = useState<{ [key: string]: any }>({});
     const [pollInterval, setPollInterval] = useState<NodeJS.Timeout | null>(null);
-    const [activeTab, setActiveTab] = useState<string>(Object.keys(grouped_settings)[0] || 'AI Integrations');
+    const [activeTab, setActiveTab] = useState<string>(resolveInitialTab);
+    const [visibleSecrets, setVisibleSecrets] = useState<Record<string, boolean>>({});
+
+    const handleTabChange = (nextTab: string) => {
+        setActiveTab(nextTab);
+
+        if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', nextTab);
+            window.history.replaceState(window.history.state, '', url.toString());
+        }
+    };
+
+    const toggleSecretVisibility = (key: string) => {
+        setVisibleSecrets((prev) => ({ ...prev, [key]: !prev[key] }));
+    };
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -155,14 +210,23 @@ export default function SettingsIndex({ grouped_settings }: Props) {
 
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
-                            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                                <TabsList className="mb-4">
-                                    {Object.keys(grouped_settings).map((group) => (
-                                        <TabsTrigger key={group} value={group}>{group}</TabsTrigger>
-                                    ))}
-                                </TabsList>
+                            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+                                <div className="mb-6 border-y bg-muted/15 px-4 py-3 -mx-6">
+                                    <TabsList className="grid h-auto w-full grid-cols-2 sm:h-10 sm:grid-cols-4 md:w-auto">
+                                        {groupKeys.map((group) => (
+                                            <TabsTrigger
+                                                key={group}
+                                                value={group}
+                                                className="flex items-center gap-1.5 text-xs"
+                                            >
+                                                {getGroupTabIcon(group)}
+                                                <span>{group}</span>
+                                            </TabsTrigger>
+                                        ))}
+                                    </TabsList>
+                                </div>
 
-                                {Object.keys(grouped_settings).map((group) => (
+                                {groupKeys.map((group) => (
                                     <TabsContent key={group} value={group} className="space-y-4">
                                         {group === 'Scheduler' && (
                                             <div className="mb-4 text-sm bg-blue-50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-300 p-3 rounded-md border border-blue-100 dark:border-blue-900/50 flex items-start gap-2">
@@ -175,21 +239,104 @@ export default function SettingsIndex({ grouped_settings }: Props) {
                                                 </p>
                                             </div>
                                         )}
+                                        {group === 'Mail / SMTP' && (
+                                            <div className="mb-4 flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50/70 p-3 text-sm text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
+                                                <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                                                <p>
+                                                    Konfigurasi ini akan menimpa pengaturan <strong>MAIL_*</strong> pada file lingkungan saat aplikasi maupun queue worker mengirim email. Password SMTP disimpan terenkripsi dan tidak pernah dikirim ulang ke browser.
+                                                </p>
+                                            </div>
+                                        )}
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                            {Object.entries(grouped_settings[group]).map(([key, setting]) => (
-                                                <div key={key} className="space-y-2">
-                                                    <Label htmlFor={key} className="capitalize">
-                                                        {key.replace(/_/g, ' ')}
-                                                    </Label>
-                                                    <Input
-                                                        id={key}
-                                                        type={setting.type === 'integer' ? 'number' : 'text'}
-                                                        value={data.settings[key]}
-                                                        onChange={(e) => setData('settings', { ...data.settings, [key]: e.target.value })}
-                                                    />
-                                                    <p className="text-xs text-muted-foreground">{setting.description}</p>
-                                                </div>
-                                            ))}
+                                            {Object.entries(grouped_settings[group]).map(([key, setting]) => {
+                                                const fieldError = (errors as Record<string, string>)[`settings.${key}`];
+                                                const fieldValue = String(data.settings[key] ?? '');
+
+                                                return (
+                                                    <div key={key} className="space-y-2">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <Label htmlFor={key} className="capitalize">
+                                                                {key.replace(/_/g, ' ')}
+                                                            </Label>
+                                                            {setting.type === 'secret' && setting.has_secret && (
+                                                                <Badge variant="outline" className="border-emerald-600/40 bg-emerald-500/10 text-[11px] text-emerald-700 dark:text-emerald-400">
+                                                                    Tersimpan
+                                                                </Badge>
+                                                            )}
+                                                        </div>
+
+                                                        {key === 'mail_mailer' ? (
+                                                            <Select
+                                                                value={fieldValue || 'log'}
+                                                                onValueChange={(val) => setData('settings', { ...data.settings, [key]: val })}
+                                                            >
+                                                                <SelectTrigger id={key}>
+                                                                    <SelectValue placeholder="Pilih driver mail..." />
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    <SelectItem value="smtp">smtp</SelectItem>
+                                                                    <SelectItem value="log">log</SelectItem>
+                                                                    <SelectItem value="failover">failover</SelectItem>
+                                                                    <SelectItem value="array">array</SelectItem>
+                                                                </SelectContent>
+                                                            </Select>
+                                                        ) : key === 'mail_scheme' ? (
+                                                            <Select
+                                                                value={fieldValue || 'none'}
+                                                                onValueChange={(val) => setData('settings', { ...data.settings, [key]: val })}
+                                                            >
+                                                                <SelectTrigger id={key}>
+                                                                    <SelectValue placeholder="Pilih scheme..." />
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    <SelectItem value="none">None / Auto (STARTTLS)</SelectItem>
+                                                                    <SelectItem value="smtp">smtp</SelectItem>
+                                                                    <SelectItem value="smtps">smtps (SSL/TLS Port 465)</SelectItem>
+                                                                    <SelectItem value="tls">tls</SelectItem>
+                                                                </SelectContent>
+                                                            </Select>
+                                                        ) : setting.type === 'secret' ? (
+                                                            <div className="relative">
+                                                                <Input
+                                                                    id={key}
+                                                                    type={visibleSecrets[key] ? 'text' : 'password'}
+                                                                    value={fieldValue}
+                                                                    onChange={(e) => setData('settings', { ...data.settings, [key]: e.target.value })}
+                                                                    placeholder={
+                                                                        setting.has_secret
+                                                                            ? 'Kosongkan jika tidak ingin mengubah password'
+                                                                            : 'Masukkan password / App Password SMTP'
+                                                                    }
+                                                                    autoComplete="new-password"
+                                                                    className="pr-10"
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => toggleSecretVisibility(key)}
+                                                                    aria-label={visibleSecrets[key] ? 'Sembunyikan password' : 'Tampilkan password'}
+                                                                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                                                >
+                                                                    {visibleSecrets[key] ? (
+                                                                        <EyeOff className="h-4 w-4" />
+                                                                    ) : (
+                                                                        <Eye className="h-4 w-4" />
+                                                                    )}
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            <Input
+                                                                id={key}
+                                                                type={setting.type === 'integer' ? 'number' : 'text'}
+                                                                value={fieldValue}
+                                                                onChange={(e) => setData('settings', { ...data.settings, [key]: e.target.value })}
+                                                            />
+                                                        )}
+
+                                                        <p className="text-xs text-muted-foreground">{setting.description}</p>
+                                                        <InputError message={fieldError} />
+                                                    </div>
+                                                );
+                                            })}
                                         </div>
 
                                         {/* Testing Action Buttons inside Scheduler tab */}
@@ -284,6 +431,12 @@ export default function SettingsIndex({ grouped_settings }: Props) {
                                                     </Button>
                                                 </div>
                                             </div>
+                                        )}
+                                        {group === 'Mail / SMTP' && (
+                                            <MailSmtpTestSection
+                                                defaultEmail={auth?.user?.email}
+                                                hasUnsavedChanges={isDirty}
+                                            />
                                         )}
                                     </TabsContent>
                                 ))}

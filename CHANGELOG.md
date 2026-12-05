@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.8.2] - 2026-12-05
+
+### Added
+
+- **Mail Logs & Delivery Tracking**: Added a dedicated Mail Logs page for Super Admins to monitor outgoing system emails, including delivery status (Sent, Failed, Sending), recipient information, send timestamps, search and status/date filters, and a detail view displaying error messages when delivery fails.
+- **SMTP Configuration & Test Email**: Added a Mail / SMTP tab inside System Configuration so Super Admins can configure the mail driver, connection scheme, host, port, username, encrypted password, and default sender details directly from the dashboard, along with a Send Test Email tool to verify delivery immediately.
+
+### Changed
+
+- **Collapsible Systems Log Menu**: Grouped Schedule Logs, Activity Logs, and Mail Logs inside an expandable Systems Log menu under Systems Management in the navigation sidebar.
+- **System Configuration Tabs**: Updated the System Configuration tab bar to match the Feedback & Evaluation layout with section icons and preserved the currently selected tab across saves and refreshes.
+
 ## [v1.8.1] - 2026-12-05
 
 ### Added

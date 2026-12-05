@@ -70,11 +70,18 @@ use App\Services\Fingerprint\SqlFingerprintClient;
 use App\Services\Sihepi\HttpSihepiTicketClient;
 use App\Repositories\Contracts\SharePointClientInterface;
 use App\Services\SharePoint\GraphSharePointClient;
+use App\Repositories\Contracts\MailLogRepositoryInterface;
+use App\Repositories\Eloquent\MailLogRepository;
+use App\Services\Mail\MailConfigService;
+use App\Services\Mail\MailLogRecorder;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use SocialiteProviders\Manager\SocialiteWasCalled;
@@ -111,6 +118,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(RotationRepositoryInterface::class, RotationRepository::class);
         $this->app->bind(SowRepositoryInterface::class, SowRepository::class);
         $this->app->bind(WorkplaceRepositoryInterface::class, WorkplaceRepository::class);
+        $this->app->bind(MailLogRepositoryInterface::class, MailLogRepository::class);
+        $this->app->singleton(MailLogRecorder::class);
+        $this->app->singleton(MailConfigService::class);
     }
 
     /**
@@ -120,6 +130,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureLastActiveTracking();
+        $this->configureMailLogging();
         // Biarkan Laravel mendeteksi HTTPS dari proxy secara otomatis
         // agar tidak merusak akses langsung via IP.
 
@@ -138,6 +149,25 @@ class AppServiceProvider extends ServiceProvider
             SocialiteWasCalled::class,
             [AzureExtendSocialite::class, 'handle']
         );
+    }
+
+    protected function configureMailLogging(): void
+    {
+        if (!app()->runningUnitTests()) {
+            app(MailConfigService::class)->applyFromSettings();
+        }
+
+        Queue::before(function (): void {
+            app(MailConfigService::class)->applyFromSettings();
+        });
+
+        Event::listen(MessageSending::class, function (MessageSending $event): void {
+            app(MailLogRecorder::class)->recordSending($event);
+        });
+
+        Event::listen(MessageSent::class, function (MessageSent $event): void {
+            app(MailLogRecorder::class)->markSent($event);
+        });
     }
 
     protected function configureLastActiveTracking(): void

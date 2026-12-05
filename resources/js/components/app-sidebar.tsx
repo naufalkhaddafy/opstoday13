@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, Users, Building, CalendarClock, CalendarRange, TerminalSquare, Ticket as TicketIcon, Activity, ArrowLeft, Settings, MonitorSmartphone, Bot, CheckCircle2, ArrowRightLeft, UserCheck, FileCheck, Briefcase, MapPin } from 'lucide-react';
+import { BookOpen, FolderGit2, LayoutGrid, Users, Building, CalendarClock, CalendarRange, TerminalSquare, Ticket as TicketIcon, Activity, ArrowLeft, Settings, MonitorSmartphone, Bot, CheckCircle2, ArrowRightLeft, UserCheck, FileCheck, Briefcase, MapPin, Mail, ScrollText } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -138,14 +138,26 @@ const managementItems: NavItem[] = [
 
 const systemLogItems: NavItem[] = [
     {
-        title: 'Schedule Logs',
+        title: 'Systems Log',
         href: '/admin/schedule-logs',
-        icon: TerminalSquare,
-    },
-    {
-        title: 'Activity Logs',
-        href: '/admin/activity-logs',
-        icon: Activity,
+        icon: ScrollText,
+        items: [
+            {
+                title: 'Schedule Logs',
+                href: '/admin/schedule-logs',
+                icon: TerminalSquare,
+            },
+            {
+                title: 'Activity Logs',
+                href: '/admin/activity-logs',
+                icon: Activity,
+            },
+            {
+                title: 'Mail Logs',
+                href: '/admin/mail-logs',
+                icon: Mail,
+            },
+        ],
     },
     {
         title: 'System Configuration',

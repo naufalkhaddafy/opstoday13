@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\GroupController;
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\MailLogController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\ActiveSessionController;
 use App\Http\Controllers\Admin\LeaveApprovalController;
@@ -68,10 +69,13 @@ Route::middleware(['auth', 'verified', 'role:super_admin'])
         Route::get('schedule-logs', [ScheduleLogController::class, 'index'])->name('schedule-logs.index');
         Route::get('schedule-logs/{id}', [ScheduleLogController::class, 'show'])->name('schedule-logs.show');
         Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+        Route::get('mail-logs', [MailLogController::class, 'index'])->name('mail-logs.index');
+        Route::get('mail-logs/{id}', [MailLogController::class, 'show'])->name('mail-logs.show');
 
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
         Route::post('settings/test', [SettingController::class, 'testCommand'])->name('settings.test');
+        Route::post('settings/test-mail', [SettingController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.test-mail');
         Route::get('settings/test-status', [SettingController::class, 'checkCommandStatus'])->name('settings.test-status');
 
         Route::get('active-sessions', [ActiveSessionController::class, 'index'])->name('active-sessions.index');
