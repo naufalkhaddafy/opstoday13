@@ -38,7 +38,7 @@ services:
   queue:
     image: registry.gitlab.com/naufalkhaddafy1/opstoday13/opstoday13-app:${APP_VERSION:-latest}
     restart: unless-stopped
-    command: [ "sh", "-c", "php artisan optimize && exec php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600" ]
+    command: [ "sh", "-c", "php artisan optimize && exec php artisan queue:work redis --sleep=3 --tries=3 --timeout=600 --max-time=3600" ]
     env_file:
       - .env.docker
     depends_on:

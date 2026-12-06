@@ -124,14 +124,50 @@ class ArchivePackageService
         @unlink($tarPath);
         @unlink($destinationArchivePath);
 
-        $phar = new PharData($tarPath);
-        $phar->buildFromDirectory($sourceReal);
-        $phar->compress(\Phar::GZ);
-        unset($phar);
-        @unlink($tarPath);
+        $phar = null;
+
+        try {
+            $phar = new PharData($tarPath);
+            $phar->buildFromDirectory($sourceReal);
+            unset($phar);
+
+            $this->compressFileGzip($tarPath, $destinationArchivePath);
+        } finally {
+            unset($phar);
+            @unlink($tarPath);
+        }
 
         if (!is_file($destinationArchivePath) || filesize($destinationArchivePath) === 0) {
             throw new RuntimeException('Gagal mengemas file arsip .tar.gz ke storage.');
+        }
+    }
+
+    private function compressFileGzip(string $sourcePath, string $destGzPath): void
+    {
+        $in = fopen($sourcePath, 'rb');
+        if ($in === false) {
+            throw new RuntimeException('Gagal membaca arsip .tar sementara untuk kompresi.');
+        }
+
+        $gz = gzopen($destGzPath, 'wb6');
+        if ($gz === false) {
+            fclose($in);
+            throw new RuntimeException('Gagal membuat stream kompresi .tar.gz.');
+        }
+
+        try {
+            while (!feof($in)) {
+                $chunk = fread($in, 65536);
+                if ($chunk === false) {
+                    throw new RuntimeException('Gagal membaca chunk data .tar saat kompresi.');
+                }
+                if ($chunk !== '') {
+                    gzwrite($gz, $chunk);
+                }
+            }
+        } finally {
+            fclose($in);
+            gzclose($gz);
         }
     }
 
