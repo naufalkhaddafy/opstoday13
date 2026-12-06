@@ -72,6 +72,8 @@ use App\Repositories\Contracts\SharePointClientInterface;
 use App\Services\SharePoint\GraphSharePointClient;
 use App\Repositories\Contracts\MailLogRepositoryInterface;
 use App\Repositories\Eloquent\MailLogRepository;
+use App\Repositories\Contracts\BackupArchiveRepositoryInterface;
+use App\Repositories\Eloquent\BackupArchiveRepository;
 use App\Services\Mail\MailConfigService;
 use App\Services\Mail\MailLogRecorder;
 use Carbon\CarbonImmutable;
@@ -119,6 +121,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SowRepositoryInterface::class, SowRepository::class);
         $this->app->bind(WorkplaceRepositoryInterface::class, WorkplaceRepository::class);
         $this->app->bind(MailLogRepositoryInterface::class, MailLogRepository::class);
+        $this->app->bind(BackupArchiveRepositoryInterface::class, BackupArchiveRepository::class);
         $this->app->singleton(MailLogRecorder::class);
         $this->app->singleton(MailConfigService::class);
     }

@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.9.0] - 2026-12-06
+
+### Added
+
+- **Backup & Restore Center**: Added a dedicated Backup & Restore page for Super Admins under Systems Management to create, monitor, download, restore, and delete system backups from one place.
+- **Database and File & Image Backups**: Added support for creating separate **Database** and **File & Image** backups in a single standardized `.tar.gz` archive format, complete with automatic file integrity verification and optional notes.
+- **Restore Safeguards & Confirmation**: Enabled restoring either directly from server backups or by uploading a `.tar.gz` archive (with automatic backup-type detection from the filename), protected by mandatory `RESTORE` confirmation, Super Admin password verification, and a confirmation modal when deleting archives.
+- **Automatic Sign-Out After Database Restore**: Automatically signs out all active sessions and returns to the login screen once a database restore finishes so user access stays in sync with the restored data.
+
+### Changed
+
+- **Sidebar Systems Management Order**: Moved the expandable **Systems Log** menu to the bottom of the Systems Management sidebar section, placing **System Configuration**, **Active Sessions**, and **Backup & Restore** above it.
+- **Streamlined Backup & Restore Forms**: Removed redundant connection and output-format dropdowns as well as automatic pre-restore snapshot generation so backup creation and database restoration run directly without extra steps or duplicate archive entries.
+
+### Fixed
+
+- **Empty File & Image Backup Downloads**: Fixed an issue where File & Image backups created when no media files were present yet resulted in zero-byte records and not-found download errors.
+- **Archive Download & Re-Upload Reliability**: Fixed archive file downloads and validation so downloaded backup files remain intact and can be uploaded directly into Upload & Restore without corruption errors, while safely handling older backup records in the archive history.
+
 ## [v1.8.2] - 2026-12-05
 
 ### Added

@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, Users, Building, CalendarClock, CalendarRange, TerminalSquare, Ticket as TicketIcon, Activity, ArrowLeft, Settings, MonitorSmartphone, Bot, CheckCircle2, ArrowRightLeft, UserCheck, FileCheck, Briefcase, MapPin, Mail, ScrollText } from 'lucide-react';
+import { BookOpen, FolderGit2, LayoutGrid, Users, Building, CalendarClock, CalendarRange, TerminalSquare, Ticket as TicketIcon, Activity, ArrowLeft, Settings, MonitorSmartphone, Bot, CheckCircle2, ArrowRightLeft, UserCheck, FileCheck, Briefcase, MapPin, Mail, ScrollText, DatabaseBackup } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -138,6 +138,21 @@ const managementItems: NavItem[] = [
 
 const systemLogItems: NavItem[] = [
     {
+        title: 'System Configuration',
+        href: '/admin/settings',
+        icon: Settings,
+    },
+    {
+        title: 'Active Sessions',
+        href: '/admin/active-sessions',
+        icon: MonitorSmartphone,
+    },
+    {
+        title: 'Backup & Restore',
+        href: '/admin/backups',
+        icon: DatabaseBackup,
+    },
+    {
         title: 'Systems Log',
         href: '/admin/schedule-logs',
         icon: ScrollText,
@@ -158,16 +173,6 @@ const systemLogItems: NavItem[] = [
                 icon: Mail,
             },
         ],
-    },
-    {
-        title: 'System Configuration',
-        href: '/admin/settings',
-        icon: Settings,
-    },
-    {
-        title: 'Active Sessions',
-        href: '/admin/active-sessions',
-        icon: MonitorSmartphone,
     },
 ];
 

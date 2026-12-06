@@ -1,4 +1,4 @@
-   <?php
+<?php
 
 use App\Http\Controllers\Admin\CompanyController;
 use App\Http\Controllers\Admin\RosterController;
@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\GroupController;
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\MailLogController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\ActiveSessionController;
@@ -80,4 +81,10 @@ Route::middleware(['auth', 'verified', 'role:super_admin'])
 
         Route::get('active-sessions', [ActiveSessionController::class, 'index'])->name('active-sessions.index');
         Route::delete('active-sessions/{id}', [ActiveSessionController::class, 'destroy'])->name('active-sessions.destroy');
+
+        Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
+        Route::post('backups', [BackupController::class, 'store'])->middleware('throttle:5,1')->name('backups.store');
+        Route::get('backups/{id}/download', [BackupController::class, 'download'])->middleware('throttle:10,1')->name('backups.download');
+        Route::post('backups/restore', [BackupController::class, 'restore'])->middleware('throttle:3,1')->name('backups.restore');
+        Route::delete('backups/{id}', [BackupController::class, 'destroy'])->name('backups.destroy');
     });
