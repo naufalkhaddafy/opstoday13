@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.10.0] - 2026-12-06
+
+### Added
+
+- **Engineer-Based Open API v1 (JSON)**: Added read-only JSON endpoints (`/api/v1/engineers/records` and `/api/v1/engineers/{identifier}/records`) for external automation integrations to fetch batched engineer summaries, ticket metrics/records, and daily attendance records in a single payload, alongside separate `/api/v1/engineers`, `/api/v1/tickets`, `/api/v1/tickets/{ticketNo}`, and `/api/v1/attendance` endpoints.
+- **Flexible Period & Incremental Filtering**: Added mutually-exclusive time filters across Open API endpoints supporting single date (`date`), date range (`date_from` and `date_to` up to 366 days), or month and year (`year` and `month`), plus `updated_since`, status, company, and pagination filters.
+- **Open API Token Management**: Added an **Open API** tab in System Configuration for Super Admins to create, scope (`engineers:read`, `tickets:read`, `attendance:read`), company-restrict, activate/deactivate, and revoke Bearer tokens with one-time plain-text reveal and usage tracking.
+- **Interactive Open API Documentation & Playground**: Added a dedicated **Open API Docs** page (`/admin/api-docs`) under Systems Management with parameter docs, period filter controls, live HTTP request testing (`Authorization: Bearer` or `X-Api-Key`), JSON response inspection, cURL snippets, and OpenAPI 3.0.3 JSON export (`/admin/api-docs/spec`).
+
+### Changed
+
+- **Sidebar Navigation Placement**: Added **Open API Docs** inside Systems Management above **Systems Log** so **Systems Log** stays at the bottom of the group.
+
+### Security
+
+- **Hashed API Tokens & PII Exclusion**: Stored Open API Bearer tokens strictly as SHA-256 hashes verified in constant time, enforced strict scope and company isolation checks with 60 requests/minute rate limiting, and excluded sensitive account fields (`email`, `phone_number`, secrets) from API JSON payloads.
+
+### Fixed
+
+- **Backup Archive Queue Memory Exhaustion**: Replaced in-memory `.tar.gz` compression in `ArchivePackageService` with chunked file streaming gzip compression so large production backup queue jobs complete without hitting PHP memory limits.
+
 ## [v1.9.0] - 2026-12-06
 
 ### Added

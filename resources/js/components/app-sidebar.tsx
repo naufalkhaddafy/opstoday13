@@ -143,6 +143,11 @@ const systemLogItems: NavItem[] = [
         icon: Settings,
     },
     {
+        title: 'Open API Docs',
+        href: '/admin/api-docs',
+        icon: BookOpen,
+    },
+    {
         title: 'Active Sessions',
         href: '/admin/active-sessions',
         icon: MonitorSmartphone,

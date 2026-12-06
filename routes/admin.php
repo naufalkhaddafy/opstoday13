@@ -9,6 +9,8 @@ use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\GroupController;
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\ApiDocumentationController;
+use App\Http\Controllers\Admin\ApiTokenController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\MailLogController;
 use App\Http\Controllers\Admin\SettingController;
@@ -78,6 +80,13 @@ Route::middleware(['auth', 'verified', 'role:super_admin'])
         Route::post('settings/test', [SettingController::class, 'testCommand'])->name('settings.test');
         Route::post('settings/test-mail', [SettingController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.test-mail');
         Route::get('settings/test-status', [SettingController::class, 'checkCommandStatus'])->name('settings.test-status');
+
+        Route::post('api-tokens', [ApiTokenController::class, 'store'])->middleware('throttle:15,1')->name('api-tokens.store');
+        Route::patch('api-tokens/{id}/toggle', [ApiTokenController::class, 'toggle'])->name('api-tokens.toggle');
+        Route::delete('api-tokens/{id}', [ApiTokenController::class, 'destroy'])->name('api-tokens.destroy');
+
+        Route::get('api-docs', [ApiDocumentationController::class, 'index'])->name('api-docs.index');
+        Route::get('api-docs/spec', [ApiDocumentationController::class, 'spec'])->name('api-docs.spec');
 
         Route::get('active-sessions', [ActiveSessionController::class, 'index'])->name('active-sessions.index');
         Route::delete('active-sessions/{id}', [ActiveSessionController::class, 'destroy'])->name('active-sessions.destroy');

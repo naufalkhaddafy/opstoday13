@@ -74,16 +74,25 @@ use App\Repositories\Contracts\MailLogRepositoryInterface;
 use App\Repositories\Eloquent\MailLogRepository;
 use App\Repositories\Contracts\BackupArchiveRepositoryInterface;
 use App\Repositories\Eloquent\BackupArchiveRepository;
+use App\Models\ApiToken;
+use App\Policies\ApiTokenPolicy;
+use App\Repositories\Contracts\ApiTokenRepositoryInterface;
+use App\Repositories\Contracts\OpenApiQueryRepositoryInterface;
+use App\Repositories\Eloquent\ApiTokenRepository;
+use App\Repositories\Eloquent\OpenApiQueryRepository;
 use App\Services\Mail\MailConfigService;
 use App\Services\Mail\MailLogRecorder;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use SocialiteProviders\Manager\SocialiteWasCalled;
@@ -122,6 +131,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(WorkplaceRepositoryInterface::class, WorkplaceRepository::class);
         $this->app->bind(MailLogRepositoryInterface::class, MailLogRepository::class);
         $this->app->bind(BackupArchiveRepositoryInterface::class, BackupArchiveRepository::class);
+        $this->app->bind(ApiTokenRepositoryInterface::class, ApiTokenRepository::class);
+        $this->app->bind(OpenApiQueryRepositoryInterface::class, OpenApiQueryRepository::class);
         $this->app->singleton(MailLogRecorder::class);
         $this->app->singleton(MailConfigService::class);
     }
@@ -147,6 +158,14 @@ class AppServiceProvider extends ServiceProvider
         Workplace::observe(WorkplaceObserver::class);
 
         Gate::policy(UserRotation::class, RotationPolicy::class);
+        Gate::policy(ApiToken::class, ApiTokenPolicy::class);
+
+        RateLimiter::for('open-api', function (Request $request): Limit {
+            $token = $request->attributes->get('api_token');
+            $key = $token instanceof ApiToken ? "api-token:{$token->id}" : $request->ip();
+
+            return Limit::perMinute(60)->by($key);
+        });
 
         Event::listen(
             SocialiteWasCalled::class,

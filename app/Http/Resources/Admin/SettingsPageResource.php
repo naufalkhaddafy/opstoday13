@@ -16,6 +16,8 @@ class SettingsPageResource extends JsonResource
     {
         return [
             'grouped_settings' => $this->resource['grouped_settings'] ?? [],
+            'api_tokens' => $this->resource['api_tokens'] ?? [],
+            'api_companies' => $this->resource['api_companies'] ?? [],
         ];
     }
 }

@@ -7,13 +7,18 @@ use App\Http\Requests\Admin\CheckCommandStatusRequest;
 use App\Http\Requests\Admin\TestCommandRequest;
 use App\Http\Requests\Admin\TestMailRequest;
 use App\Http\Requests\Admin\UpdateSettingRequest;
+use App\Http\Resources\Admin\ApiTokenResource;
+use App\Http\Resources\Admin\CompanyListResource;
 use App\Http\Resources\Admin\SettingsPageResource;
 use App\Mail\TestSmtpMail;
+use App\Repositories\Contracts\ApiTokenRepositoryInterface;
+use App\Repositories\Contracts\CompanyRepositoryInterface;
 use App\Repositories\Contracts\SettingRepositoryInterface;
 use App\Services\Mail\MailConfigService;
 use App\Services\Mail\MailLogRecorder;
 use App\Services\System\CommandExecutionService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Throwable;
@@ -24,17 +29,23 @@ class SettingController extends Controller
         private readonly SettingRepositoryInterface $settings,
         private readonly CommandExecutionService $commandService,
         private readonly MailConfigService $mailConfigService,
-        private readonly MailLogRecorder $mailLogRecorder
+        private readonly MailLogRecorder $mailLogRecorder,
+        private readonly ApiTokenRepositoryInterface $apiTokens,
+        private readonly CompanyRepositoryInterface $companies,
     ) {}
 
-    public function index()
+    public function index(Request $request)
     {
         $groupedSettings = $this->settings->getAllGrouped();
+        $tokens = $this->apiTokens->listAllForAdmin();
+        $companies = $this->companies->all();
 
         return Inertia::render(
             'admin/settings/Index',
             SettingsPageResource::make([
                 'grouped_settings' => $groupedSettings,
+                'api_tokens' => ApiTokenResource::collection($tokens)->resolve($request),
+                'api_companies' => CompanyListResource::collection($companies)->resolve($request),
             ])->resolve()
         );
     }

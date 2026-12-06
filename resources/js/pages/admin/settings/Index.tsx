@@ -1,8 +1,9 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { Bot, Clock, Eye, EyeOff, Gauge, Info, Mail, Play, Save, Server, Settings as SettingsIcon } from 'lucide-react';
+import { Bot, Clock, Eye, EyeOff, Gauge, Info, KeyRound, Mail, Play, Save, Server, Settings as SettingsIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { MailSmtpTestSection } from '@/components/admin/settings/MailSmtpTestSection';
+import { OpenApiTokensTab } from '@/components/admin/settings/OpenApiTokensTab';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/app-layout';
 import { BRAND_ICON_BOX } from '@/lib/brand';
 import type { BreadcrumbItem } from '@/types';
+import type { ApiCompanyOption, ApiTokenItem } from '@/types/api-token';
 
 interface SettingItem {
     value: string | number | null;
@@ -37,6 +39,8 @@ interface GroupedSettings {
 
 interface Props {
     grouped_settings: GroupedSettings;
+    api_tokens?: ApiTokenItem[];
+    api_companies?: ApiCompanyOption[];
 }
 
 function getGroupTabIcon(group: string) {
@@ -54,14 +58,19 @@ function getGroupTabIcon(group: string) {
     }
 }
 
-export default function SettingsIndex({ grouped_settings }: Props) {
+export default function SettingsIndex({
+    grouped_settings,
+    api_tokens = [],
+    api_companies = [],
+}: Props) {
     const { auth } = usePage().props as { auth?: { user?: { email?: string | null } } };
     const groupKeys = Object.keys(grouped_settings);
+    const availableTabs = [...groupKeys, 'Open API'];
 
     const resolveInitialTab = () => {
         if (typeof window !== 'undefined') {
             const urlTab = new URLSearchParams(window.location.search).get('tab');
-            if (urlTab && groupKeys.includes(urlTab)) {
+            if (urlTab && availableTabs.includes(urlTab)) {
                 return urlTab;
             }
         }
@@ -212,7 +221,7 @@ export default function SettingsIndex({ grouped_settings }: Props) {
                         <form onSubmit={submit} className="space-y-6">
                             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
                                 <div className="mb-6 border-y bg-muted/15 px-4 py-3 -mx-6">
-                                    <TabsList className="grid h-auto w-full grid-cols-2 sm:h-10 sm:grid-cols-4 md:w-auto">
+                                    <TabsList className="grid h-auto w-full grid-cols-2 sm:h-10 sm:grid-cols-5 md:w-auto">
                                         {groupKeys.map((group) => (
                                             <TabsTrigger
                                                 key={group}
@@ -223,6 +232,13 @@ export default function SettingsIndex({ grouped_settings }: Props) {
                                                 <span>{group}</span>
                                             </TabsTrigger>
                                         ))}
+                                        <TabsTrigger
+                                            value="Open API"
+                                            className="flex items-center gap-1.5 text-xs"
+                                        >
+                                            <KeyRound className="h-3.5 w-3.5" />
+                                            <span>Open API</span>
+                                        </TabsTrigger>
                                     </TabsList>
                                 </div>
 
@@ -441,6 +457,10 @@ export default function SettingsIndex({ grouped_settings }: Props) {
                                     </TabsContent>
                                 ))}
 
+                                <TabsContent value="Open API" className="space-y-4">
+                                    <OpenApiTokensTab tokens={api_tokens} companies={api_companies} />
+                                </TabsContent>
+
                             </Tabs>
 
                             {/* Tampilan Progress Bar Live (Global untuk semua test) */}
@@ -469,11 +489,13 @@ export default function SettingsIndex({ grouped_settings }: Props) {
                                 </div>
                             )}
 
+                            {activeTab !== 'Open API' && (
                                 <div className="flex justify-end pt-6 border-t mt-6">
                                     <Button type="submit" disabled={processing || !isDirty}>
                                         <Save className="mr-2 h-4 w-4" /> Simpan Perubahan
                                     </Button>
                                 </div>
+                            )}
                         </form>
                     </CardContent>
                 </Card>
