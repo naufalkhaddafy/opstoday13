@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\RoleName;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsVerifiedAndOnboarded
@@ -19,6 +21,14 @@ class EnsureUserIsVerifiedAndOnboarded
 
         if (! $user) {
             return redirect()->route('login');
+        }
+
+        if (! $user->is_active || $user->hasRole(RoleName::PoolAccount->value)) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('error', 'Sesi dihentikan karena akun Anda tidak aktif.');
         }
 
         if (! $user->is_verified) {

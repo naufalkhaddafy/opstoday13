@@ -612,9 +612,7 @@ class RotationRepository implements RotationRepositoryInterface
      */
     public function getEligibleEngineers(): Collection
     {
-        $engineers = User::query()
-            ->role('engineer')
-            ->where('is_active', true)
+        $engineers = User::visibleInRotation()
             ->select(['id', 'name', 'employee_id', 'email', 'company_id'])
             ->with(['company:id,name'])
             ->orderBy('name')

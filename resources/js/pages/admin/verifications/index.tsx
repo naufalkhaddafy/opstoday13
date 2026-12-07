@@ -1,6 +1,11 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    buildDefaultVisibilityForRole,
+    ReportVisibilityChecklist,
+} from '@/components/admin/users/ReportVisibilityChecklist';
+import type { ReportVisibilityKey } from '@/components/admin/users/ReportVisibilityChecklist';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -53,6 +58,7 @@ export default function VerificationIndex({ users, companies, groups, roles, att
         company_id: '',
         group_id: '',
         role: 'engineer',
+        ...buildDefaultVisibilityForRole('engineer'),
     });
 
     const openVerifyModal = (user: User) => {
@@ -62,9 +68,25 @@ export default function VerificationIndex({ users, companies, groups, roles, att
             company_id: user.company_id ? user.company_id.toString() : '',
             group_id: user.group_id ? user.group_id.toString() : '',
             role: 'engineer',
+            ...buildDefaultVisibilityForRole('engineer'),
         });
         clearErrors();
         setIsModalOpen(true);
+    };
+
+    const handleToggleVisibility = (key: ReportVisibilityKey, checked: boolean) => {
+        setData(key, checked);
+    };
+
+    const handleToggleAllVisibility = (checked: boolean) => {
+        setData((prev) => ({
+            ...prev,
+            show_in_dashboard: checked,
+            show_in_roster: checked,
+            show_in_whatsapp: checked,
+            show_in_api: checked,
+            show_in_rotation: checked,
+        }));
     };
 
     const submitVerify = (e: FormEvent) => {
@@ -151,7 +173,7 @@ export default function VerificationIndex({ users, companies, groups, roles, att
             </div>
 
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="sm:max-w-[425px]">
+                <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
                     <form onSubmit={submitVerify}>
                         <DialogHeader>
                             <DialogTitle>Verifikasi {selectedUser?.name}</DialogTitle>
@@ -225,7 +247,13 @@ export default function VerificationIndex({ users, companies, groups, roles, att
                                 <Label htmlFor="role">Berikan Role</Label>
                                 <Select
                                     value={data.role}
-                                    onValueChange={(val) => setData('role', val)}
+                                    onValueChange={(val) =>
+                                        setData((prev) => ({
+                                            ...prev,
+                                            role: val,
+                                            ...buildDefaultVisibilityForRole(val),
+                                        }))
+                                    }
                                     required
                                 >
                                     <SelectTrigger>
@@ -241,6 +269,17 @@ export default function VerificationIndex({ users, companies, groups, roles, att
                                 </Select>
                                 <InputError message={errors.role} />
                             </div>
+
+                            {data.role !== 'pool_account' && (
+                                <ReportVisibilityChecklist
+                                    values={data}
+                                    employeeId={data.employee_id}
+                                    compact
+                                    idPrefix="verify-vis"
+                                    onToggle={handleToggleVisibility}
+                                    onToggleAll={handleToggleAllVisibility}
+                                />
+                            )}
                         </div>
 
                         <DialogFooter>

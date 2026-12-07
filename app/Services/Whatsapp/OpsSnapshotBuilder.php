@@ -507,11 +507,8 @@ class OpsSnapshotBuilder
      */
     private function getActiveUsers(Company $company): Collection
     {
-        return User::where('company_id', $company->id)
-            ->where('is_active', true)
-            ->whereDoesntHave('roles', function ($q) {
-                $q->where('name', RoleName::PoolAccount->value);
-            })
+        return User::visibleInWhatsapp()
+            ->where('company_id', $company->id)
             ->orderBy('name')
             ->get();
     }

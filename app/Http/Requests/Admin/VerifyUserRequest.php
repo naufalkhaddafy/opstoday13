@@ -33,6 +33,12 @@ class VerifyUserRequest extends FormRequest
                 'string',
                 'exists:roles,name',
             ],
+            'show_in_reports' => ['boolean'],
+            'show_in_dashboard' => ['boolean'],
+            'show_in_roster' => ['boolean'],
+            'show_in_whatsapp' => ['boolean'],
+            'show_in_api' => ['boolean'],
+            'show_in_rotation' => ['boolean'],
         ];
     }
 }

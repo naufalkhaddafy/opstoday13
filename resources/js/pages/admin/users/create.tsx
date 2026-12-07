@@ -1,5 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Save, CalendarClock } from 'lucide-react';
+import {
+    buildDefaultVisibilityForRole,
+    ReportVisibilityChecklist,
+} from '@/components/admin/users/ReportVisibilityChecklist';
+import type { ReportVisibilityKey } from '@/components/admin/users/ReportVisibilityChecklist';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -43,6 +48,7 @@ export default function UserCreate({ companies, groups, shifts, roles }: CreateP
         group_id: '',
         is_active: true,
         is_verified: false,
+        ...buildDefaultVisibilityForRole(initialRole),
         // Shift Assignment
         shift_schedule: {
             1: '',
@@ -57,6 +63,29 @@ export default function UserCreate({ companies, groups, shifts, roles }: CreateP
         shift_effective_to: '',
     });
 
+    const handleRoleChange = (nextRole: string) => {
+        setData((prev) => ({
+            ...prev,
+            role: nextRole,
+            ...buildDefaultVisibilityForRole(nextRole),
+        }));
+    };
+
+    const handleToggleVisibility = (key: ReportVisibilityKey, checked: boolean) => {
+        setData(key, checked);
+    };
+
+    const handleToggleAllVisibility = (checked: boolean) => {
+        setData((prev) => ({
+            ...prev,
+            show_in_dashboard: checked,
+            show_in_roster: checked,
+            show_in_whatsapp: checked,
+            show_in_api: checked,
+            show_in_rotation: checked,
+        }));
+    };
+
     transform((data) => {
         const isPool = data.role === 'pool_account';
         const ts = Date.now();
@@ -70,6 +99,7 @@ export default function UserCreate({ companies, groups, shifts, roles }: CreateP
             password_confirmation: autoPassword,
             is_active: isPool ? true : data.is_active,
             is_verified: isPool ? true : data.is_verified,
+            ...(isPool ? buildDefaultVisibilityForRole('pool_account') : {}),
             company_id: data.company_id === 'none' ? null : data.company_id,
             group_id: data.group_id === 'none' ? null : data.group_id,
             shift_schedule: isPool ? {} : Object.fromEntries(
@@ -183,7 +213,7 @@ export default function UserCreate({ companies, groups, shifts, roles }: CreateP
                                         <FormField label="Role / Peran" htmlFor="role" required error={errors.role}>
                                             <Select
                                                 value={data.role}
-                                                onValueChange={(value) => setData('role', value)}
+                                                onValueChange={handleRoleChange}
                                                 required
                                             >
                                                 <SelectTrigger id="role">
@@ -333,6 +363,16 @@ export default function UserCreate({ companies, groups, shifts, roles }: CreateP
                                         </div>
                                     </div>
                                 </div>
+                            )}
+
+                            {data.role !== 'pool_account' && (
+                                <ReportVisibilityChecklist
+                                    values={data}
+                                    employeeId={data.employee_id}
+                                    idPrefix="create-vis"
+                                    onToggle={handleToggleVisibility}
+                                    onToggleAll={handleToggleAllVisibility}
+                                />
                             )}
 
                             <div className="flex justify-end pt-6 border-t mt-6">

@@ -5,6 +5,14 @@ export type UserCompany = {
     whatsapp_group_number: string | null;
 };
 
+export type ReportVisibilityFlags = {
+    show_in_dashboard: boolean;
+    show_in_roster: boolean;
+    show_in_whatsapp: boolean;
+    show_in_api: boolean;
+    show_in_rotation: boolean;
+};
+
 export type User = {
     id: number;
     employee_id: string | null;
@@ -14,6 +22,12 @@ export type User = {
     email_verified_at: string | null;
     is_verified: boolean;
     is_active: boolean;
+    show_in_reports: boolean;
+    show_in_dashboard: boolean;
+    show_in_roster: boolean;
+    show_in_whatsapp: boolean;
+    show_in_api: boolean;
+    show_in_rotation: boolean;
     last_active_at: string | null;
     role?: string | null;
     company?: UserCompany | null;

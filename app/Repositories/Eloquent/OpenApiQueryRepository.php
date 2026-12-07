@@ -81,7 +81,7 @@ class OpenApiQueryRepository implements OpenApiQueryRepositoryInterface
 
         if ($onlyAssigned) {
             $query->whereNotNull('assigned_to_user_id')
-                ->whereHas('assignedUser.roles', fn (Builder $q) => $q->where('name', RoleName::Engineer->value));
+                ->whereHas('assignedUser', fn (Builder $q) => $q->visibleInApi());
         }
 
         if ($companyId !== null || ! empty($filters['group_id']) || ! empty($filters['engineer_id']) || ! empty($filters['employee_id'])) {
@@ -145,7 +145,7 @@ class OpenApiQueryRepository implements OpenApiQueryRepositoryInterface
     ): LengthAwarePaginator {
         $query = AttendanceDay::query()
             ->with(['user.company:id,name', 'user.group:id,name', 'shift:id,name,start_time,end_time'])
-            ->whereHas('user.roles', fn (Builder $q) => $q->where('name', RoleName::Engineer->value));
+            ->whereHas('user', fn (Builder $q) => $q->visibleInApi());
 
         $companyId = $scopedCompanyId ?? ($filters['company_id'] ?? null);
 
@@ -208,7 +208,8 @@ class OpenApiQueryRepository implements OpenApiQueryRepositoryInterface
 
         $query = User::query()
             ->with(['company:id,name', 'group:id,name'])
-            ->whereHas('roles', fn (Builder $q) => $q->where('name', RoleName::Engineer->value));
+            ->where('show_in_api', true)
+            ->whereDoesntHave('roles', fn (Builder $q) => $q->where('name', RoleName::PoolAccount->value));
 
         if (! $allowInactiveWhenDirect && empty($filters['include_inactive'])) {
             $query->where('is_active', true);

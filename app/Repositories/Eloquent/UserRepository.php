@@ -112,27 +112,28 @@ class UserRepository implements UserRepositoryInterface
 
     public function verifyUser(User $user, array $data): void
     {
-        $user->update([
+        $role = RoleName::from($data['role']);
+        $visibility = User::normalizeReportVisibility($data, $role);
+
+        $user->update(array_merge([
             'employee_id' => $data['employee_id'],
             'company_id' => $data['company_id'],
             'group_id' => $data['group_id'],
             'is_verified' => true,
-        ]);
-        
+        ], $visibility));
+
         $user->syncRoles([$data['role']]);
     }
 
     public function activeForDashboard(string $dateFrom, string $dateTo, ?int $companyId = null, string|array|null $workGroup = null): \Illuminate\Database\Eloquent\Collection
     {
-        return User::query()
-            ->where('is_active', true)
+        return User::visibleInDashboard()
             ->when($companyId, fn ($q) => $q->where('company_id', $companyId))
             ->when($workGroup, function ($q) use ($workGroup) {
                 $q->whereHas('group', function ($gq) use ($workGroup) {
                     $gq->whereIn('name', (array) $workGroup);
                 });
             })
-            ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', [RoleName::SuperAdmin->value, RoleName::PoolAccount->value]))
             ->with([
                 'leaves' => fn ($q) => $q->approved()->where(function ($sub) use ($dateFrom, $dateTo) {
                     $sub->whereBetween('start_date', [$dateFrom, $dateTo])
@@ -151,11 +152,8 @@ class UserRepository implements UserRepositoryInterface
 
     public function getEmployeesForRoster(array $filters = []): \Illuminate\Database\Eloquent\Collection
     {
-        return User::query()
+        return User::visibleInRoster()
             ->with(['company', 'group', 'shiftAssignments', 'exceptions', 'leaves' => fn($q) => $q->approved()])
-            ->whereNotNull('employee_id')
-            ->where('is_active', true)
-            ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', [RoleName::SuperAdmin->value, RoleName::PoolAccount->value]))
             ->when(! empty($filters['search']), function ($q) use ($filters) {
                 $q->where(function ($inner) use ($filters) {
                     $inner->where('name', 'like', "%{$filters['search']}%")

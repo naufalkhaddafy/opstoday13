@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.11.0] - 2026-12-07
+
+### Added
+
+- **Granular User Visibility Controls**: Added per-module visibility settings (`show_in_dashboard`, `show_in_roster`, `show_in_whatsapp`, `show_in_api`, and `show_in_rotation`, synced with `show_in_reports`) so Super Admins and Supervisors can appear on operational boards and reports when enabled, or non-operational accounts can be excluded cleanly.
+- **Collapsible Visibility Checklist**: Added a collapsible **Visibility** section below the weekly shift schedule in user creation, edit, and account verification forms with Select All / Clear actions, role-based defaults, and missing Employee ID alerts.
+- **User List Visibility Column & Detail Modal**: Added a dedicated **Visibility** column in User Management showing an interactive summary badge (`X/5` or `Nonaktif`) that opens a detail dialog with per-module display status and an **Edit Visibility** shortcut.
+
+### Changed
+
+- **Unified Report & Operational Scopes**: Standardized Public Dashboard, Leaderboard, Work Roster & Roster Export, WhatsApp Ops Snapshot, Open API v1, and Rotation candidate queries to read from centralized `User` visibility scopes (`visibleInDashboard`, `visibleInRoster`, `visibleInWhatsapp`, `visibleInApi`, `visibleInRotation`).
+- **Role-Safe Verification Defaults**: Pre-populated visibility checkboxes based on the assigned role during new account verification while keeping `pool_account` records permanently excluded from all operational reports.
+
+### Security
+
+- **Inactive & Pool Account Login Enforcement**: Blocked password logins (`Fortify::authenticateUsing`) and Azure SSO logins (`AzureAuthController`) for inactive accounts (`is_active = false`) and `pool_account` users, and automatically signed out active sessions in `EnsureUserIsVerifiedAndOnboarded` if an account becomes inactive.
+
+### Fixed
+
+- **WhatsApp Snapshot Super Admin Leakage**: Updated `OpsSnapshotBuilder` to use `User::visibleInWhatsapp()` instead of excluding only pool accounts, keeping daily WhatsApp operational reports consistent with the Public Dashboard and Work Roster.
+
 ## [v1.10.0] - 2026-12-06
 
 ### Added

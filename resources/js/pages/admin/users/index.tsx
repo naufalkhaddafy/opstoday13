@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Pencil, Plus, Trash2, Search, FilterX, Calendar, Ticket, Users, Bot } from 'lucide-react';
+import { Pencil, Plus, Trash2, Search, FilterX, Calendar, Ticket, Users, Bot, Check, X, Eye } from 'lucide-react';
 import { BRAND_ICON_BOX } from '@/lib/brand';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import { useState, useCallback, useEffect } from 'react';
-import type { PaginatedUsers, AdminCompany } from '@/types';
+import type { PaginatedUsers, AdminCompany, AdminUserItem } from '@/types';
+import { REPORT_VISIBILITY_OPTIONS } from '@/components/admin/users/ReportVisibilityChecklist';
 import { Pagination } from '@/components/shared/Pagination';
 
 type IndexProps = {
@@ -35,6 +36,7 @@ export default function UserIndex({ users, companies, groups, roles, filters, pa
     
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [userToDelete, setUserToDelete] = useState<{ id: number; name: string } | null>(null);
+    const [visibilityUser, setVisibilityUser] = useState<AdminUserItem | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
     // Global loading state listener
@@ -234,6 +236,7 @@ export default function UserIndex({ users, companies, groups, roles, filters, pa
                                         <th className="px-4 py-3">Role</th>
                                         <th className="px-4 py-3">Perusahaan & Grup</th>
                                         {!isPoolPage && <th className="px-4 py-3">Shift & Hari</th>}
+                                        {!isPoolPage && <th className="px-4 py-3 text-center">Visibility</th>}
                                         <th className="px-4 py-3 text-center">Status</th>
                                         <th className="px-4 py-3 text-right">Aksi</th>
                                     </tr>
@@ -276,13 +279,45 @@ export default function UserIndex({ users, companies, groups, roles, filters, pa
                                                         )}
                                                     </td>
                                                 )}
+                                                {!isPoolPage && (
+                                                    <td className="px-4 py-3 text-center">
+                                                        {(() => {
+                                                            const activeScopes = REPORT_VISIBILITY_OPTIONS.filter((opt) => user[opt.key]);
+                                                            const hasActive = user.is_active && activeScopes.length > 0;
+                                                            const label = !user.is_active
+                                                                ? 'Nonaktif'
+                                                                : `${activeScopes.length}/${REPORT_VISIBILITY_OPTIONS.length}`;
+
+                                                            return (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setVisibilityUser(user)}
+                                                                    className="inline-flex cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                                    title="Klik untuk melihat detail visibility"
+                                                                >
+                                                                    <Badge
+                                                                        variant="outline"
+                                                                        className={
+                                                                            hasActive
+                                                                                ? 'h-5 gap-1 border-emerald-600/40 bg-emerald-500/10 px-2 py-0 text-xs text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300'
+                                                                                : 'h-5 gap-1 border-border bg-muted/50 px-2 py-0 text-xs text-muted-foreground hover:bg-muted'
+                                                                        }
+                                                                    >
+                                                                        <Eye className="h-3 w-3" />
+                                                                        {label}
+                                                                    </Badge>
+                                                                </button>
+                                                            );
+                                                        })()}
+                                                    </td>
+                                                )}
                                                 <td className="px-4 py-3 text-center">
                                                     <div className="flex flex-col gap-1 items-center">
-                                                        <Badge variant={user.is_active ? 'default' : 'secondary'} className="text-[10px] px-1 py-0 h-4">
+                                                        <Badge variant={user.is_active ? 'default' : 'secondary'} className="text-[10px] px-1.5 py-0 h-4">
                                                             {user.is_active ? 'Aktif' : 'Nonaktif'}
                                                         </Badge>
                                                         {user.is_verified && (
-                                                            <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 text-green-600 border-green-200 bg-green-50 dark:bg-green-950 dark:border-green-900">
+                                                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 text-green-600 border-green-200 bg-green-50 dark:bg-green-950 dark:border-green-900">
                                                                 Verified
                                                             </Badge>
                                                         )}
@@ -346,7 +381,7 @@ export default function UserIndex({ users, companies, groups, roles, filters, pa
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan={isPoolPage ? 6 : 7} className="h-24 text-center text-muted-foreground">
+                                            <td colSpan={isPoolPage ? 6 : 8} className="h-24 text-center text-muted-foreground">
                                                 Tidak ada data pengguna yang ditemukan.
                                             </td>
                                         </tr>
@@ -373,6 +408,101 @@ export default function UserIndex({ users, companies, groups, roles, filters, pa
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setDeleteModalOpen(false)}>Batal</Button>
                         <Button variant="destructive" onClick={executeDelete}>Hapus</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Visibility Detail Modal */}
+            <Dialog
+                open={visibilityUser !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setVisibilityUser(null);
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Visibility</DialogTitle>
+                        <DialogDescription>
+                            Detail visibility untuk <strong>{visibilityUser?.name}</strong>
+                            {visibilityUser?.employee_id ? ` (${visibilityUser.employee_id})` : ''}.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {visibilityUser && (
+                        <div className="space-y-3 py-1">
+                            {!visibilityUser.is_active && (
+                                <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                                    Akun ini sedang <strong>Nonaktif</strong>, sehingga otomatis tidak muncul di semua halaman maupun laporan walaupun opsi di bawah dicentang.
+                                </div>
+                            )}
+
+                            {visibilityUser.is_active &&
+                                (visibilityUser.show_in_roster || visibilityUser.show_in_api) &&
+                                !visibilityUser.employee_id && (
+                                    <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                                        Employee ID belum diisi, sehingga user tidak akan muncul di Work Roster maupun sinkronisasi data.
+                                    </div>
+                                )}
+
+                            <div className="space-y-2">
+                                {REPORT_VISIBILITY_OPTIONS.map((option) => {
+                                    const enabled = Boolean(visibilityUser[option.key]);
+                                    const effectivelyVisible = visibilityUser.is_active && enabled;
+
+                                    return (
+                                        <div
+                                            key={option.key}
+                                            className="flex items-start justify-between gap-3 rounded-md border bg-muted/20 p-2.5"
+                                        >
+                                            <div className="space-y-0.5">
+                                                <div className="text-xs font-medium text-foreground">
+                                                    {option.label}
+                                                </div>
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    {option.description}
+                                                </p>
+                                            </div>
+                                            <Badge
+                                                variant="outline"
+                                                className={
+                                                    effectivelyVisible
+                                                        ? 'shrink-0 gap-1 border-emerald-600/40 bg-emerald-500/10 text-[10px] text-emerald-700 dark:text-emerald-300'
+                                                        : 'shrink-0 gap-1 border-border bg-muted/50 text-[10px] text-muted-foreground'
+                                                }
+                                            >
+                                                {effectivelyVisible ? (
+                                                    <>
+                                                        <Check className="h-3 w-3" />
+                                                        Tampil
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <X className="h-3 w-3" />
+                                                        Tersembunyi
+                                                    </>
+                                                )}
+                                            </Badge>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    <DialogFooter className="gap-2 sm:gap-2">
+                        <Button type="button" variant="outline" onClick={() => setVisibilityUser(null)}>
+                            Tutup
+                        </Button>
+                        {visibilityUser && (
+                            <Button type="button" asChild>
+                                <Link href={UserController.edit({ user: visibilityUser.id }).url}>
+                                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                                    Edit Visibility
+                                </Link>
+                            </Button>
+                        )}
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

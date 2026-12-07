@@ -1,5 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Save, CalendarClock } from 'lucide-react';
+import {
+    buildDefaultVisibilityForRole,
+    ReportVisibilityChecklist,
+} from '@/components/admin/users/ReportVisibilityChecklist';
+import type { ReportVisibilityKey } from '@/components/admin/users/ReportVisibilityChecklist';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -52,6 +57,11 @@ export default function UserEdit({ user, companies, groups, shifts, roles, from 
         group_id: user.group?.id?.toString() || 'none',
         is_active: user.is_active,
         is_verified: user.is_verified,
+        show_in_dashboard: Boolean(user.show_in_dashboard),
+        show_in_roster: Boolean(user.show_in_roster),
+        show_in_whatsapp: Boolean(user.show_in_whatsapp),
+        show_in_api: Boolean(user.show_in_api),
+        show_in_rotation: Boolean(user.show_in_rotation),
         // Shift Assignment
         shift_schedule: (function () {
             const sched: Record<number, string> = { 1: '', 2: '', 3: '', 4: '', 5: '', 6: '', 7: '' };
@@ -84,8 +94,24 @@ export default function UserEdit({ user, companies, groups, shifts, roles, from 
         from: from || '',
     });
 
+    const handleToggleVisibility = (key: ReportVisibilityKey, checked: boolean) => {
+        setData(key, checked);
+    };
+
+    const handleToggleAllVisibility = (checked: boolean) => {
+        setData((prev) => ({
+            ...prev,
+            show_in_dashboard: checked,
+            show_in_roster: checked,
+            show_in_whatsapp: checked,
+            show_in_api: checked,
+            show_in_rotation: checked,
+        }));
+    };
+
     transform((data) => ({
         ...data,
+        ...(data.role === 'pool_account' ? buildDefaultVisibilityForRole('pool_account') : {}),
         company_id: data.company_id === 'none' ? null : data.company_id,
         group_id: data.group_id === 'none' ? null : data.group_id,
         shift_schedule: Object.fromEntries(
@@ -335,6 +361,16 @@ export default function UserEdit({ user, companies, groups, shifts, roles, from 
                                         </p>
                                     </div>
                                 </div>
+                            )}
+
+                            {data.role !== 'pool_account' && (
+                                <ReportVisibilityChecklist
+                                    values={data}
+                                    employeeId={data.employee_id}
+                                    idPrefix="edit-vis"
+                                    onToggle={handleToggleVisibility}
+                                    onToggleAll={handleToggleAllVisibility}
+                                />
                             )}
 
                             <div className="flex justify-end pt-6 border-t mt-6">

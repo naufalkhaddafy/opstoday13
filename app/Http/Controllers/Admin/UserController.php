@@ -118,6 +118,10 @@ class UserController extends Controller
         }
 
         $role = RoleName::from($validated['role']);
+        $validated = array_merge(
+            $validated,
+            User::normalizeReportVisibility($validated, $role)
+        );
         unset($validated['role'], $validated['is_verified'], $validated['password_confirmation']);
 
         $user = $this->users->create($validated);
@@ -187,6 +191,7 @@ class UserController extends Controller
         // Update field profil
         $profileData = collect($validated)
             ->except(['role', 'is_verified'])
+            ->merge(User::normalizeReportVisibility($validated, $role, $user))
             ->toArray();
 
         // Kelola status verifikasi email

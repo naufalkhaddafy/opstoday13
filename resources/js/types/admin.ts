@@ -52,6 +52,12 @@ export type AdminUserItem = {
     } | null;
     is_active: boolean;
     is_verified: boolean;
+    show_in_reports: boolean;
+    show_in_dashboard: boolean;
+    show_in_roster: boolean;
+    show_in_whatsapp: boolean;
+    show_in_api: boolean;
+    show_in_rotation: boolean;
     created_at: string;
 };
 

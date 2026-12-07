@@ -3,9 +3,11 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\RoleName;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,12 +21,21 @@ use Spatie\Activitylog\Support\LogOptions;
 use App\Models\UserRotation;
 use App\Models\RotationEvaluation;
 
-#[Fillable(['name', 'email', 'phone_number', 'password', 'company_id', 'group_id', 'employee_id', 'is_verified', 'is_active', 'azure_id'])]
+#[Fillable(['name', 'email', 'phone_number', 'password', 'company_id', 'group_id', 'employee_id', 'is_verified', 'is_active', 'show_in_reports', 'show_in_dashboard', 'show_in_roster', 'show_in_whatsapp', 'show_in_api', 'show_in_rotation', 'azure_id'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, TwoFactorAuthenticatable, LogsActivity;
+
+    /** @var list<string> */
+    public const REPORT_VISIBILITY_FIELDS = [
+        'show_in_dashboard',
+        'show_in_roster',
+        'show_in_whatsapp',
+        'show_in_api',
+        'show_in_rotation',
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -37,6 +48,12 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'is_verified' => 'boolean',
             'is_active' => 'boolean',
+            'show_in_reports' => 'boolean',
+            'show_in_dashboard' => 'boolean',
+            'show_in_roster' => 'boolean',
+            'show_in_whatsapp' => 'boolean',
+            'show_in_api' => 'boolean',
+            'show_in_rotation' => 'boolean',
             'last_active_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
@@ -149,6 +166,118 @@ class User extends Authenticatable
         $this->newQuery()
             ->whereKey($this->getKey())
             ->update(['last_active_at' => now()]);
+    }
+
+    /**
+     * Base scope for active non-pool operational users.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    private function scopeOperationalBase(Builder $query): Builder
+    {
+        return $query
+            ->where('is_active', true)
+            ->whereDoesntHave('roles', fn (Builder $q) => $q->where('name', RoleName::PoolAccount->value));
+    }
+
+    /**
+     * Users visible in at least one operational report/display channel.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeVisibleInReports(Builder $query): Builder
+    {
+        return $this->scopeOperationalBase($query)->where('show_in_reports', true);
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeVisibleInDashboard(Builder $query): Builder
+    {
+        return $this->scopeOperationalBase($query)->where('show_in_dashboard', true);
+    }
+
+    /**
+     * Users eligible for Work Roster and Roster exports (requires an Employee ID).
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeVisibleInRoster(Builder $query): Builder
+    {
+        return $this->scopeOperationalBase($query)
+            ->where('show_in_roster', true)
+            ->whereNotNull('employee_id');
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeVisibleInWhatsapp(Builder $query): Builder
+    {
+        return $this->scopeOperationalBase($query)->where('show_in_whatsapp', true);
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeVisibleInApi(Builder $query): Builder
+    {
+        return $this->scopeOperationalBase($query)->where('show_in_api', true);
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeVisibleInRotation(Builder $query): Builder
+    {
+        return $this->scopeOperationalBase($query)->where('show_in_rotation', true);
+    }
+
+    /**
+     * Normalize granular display visibility flags and sync the summary show_in_reports column.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, bool>
+     */
+    public static function normalizeReportVisibility(array $input, RoleName $role, ?self $existing = null): array
+    {
+        $isPool = $role === RoleName::PoolAccount;
+        $roleDefault = ! in_array($role, [RoleName::SuperAdmin, RoleName::PoolAccount], true);
+        $fallback = array_key_exists('show_in_reports', $input)
+            ? (bool) $input['show_in_reports']
+            : null;
+
+        $normalized = [];
+        $anyVisible = false;
+
+        foreach (self::REPORT_VISIBILITY_FIELDS as $field) {
+            if ($isPool) {
+                $value = false;
+            } elseif (array_key_exists($field, $input)) {
+                $value = (bool) $input[$field];
+            } elseif ($fallback !== null) {
+                $value = $fallback;
+            } elseif ($existing !== null) {
+                $value = (bool) $existing->{$field};
+            } else {
+                $value = $roleDefault;
+            }
+
+            $normalized[$field] = $value;
+            $anyVisible = $anyVisible || $value;
+        }
+
+        $normalized['show_in_reports'] = ! $isPool && $anyVisible;
+
+        return $normalized;
     }
 
     public function getActivitylogOptions(): LogOptions

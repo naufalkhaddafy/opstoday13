@@ -60,9 +60,7 @@ class TicketDashboardRepository implements TicketDashboardRepositoryInterface
         ?string $status = null,
     ): Collection {
         /** @var Collection<int, User> $engineers */
-        $engineers = User::query()
-            ->where('is_active', true)
-            ->whereDoesntHave('roles', fn (Builder $query) => $query->whereIn('name', [RoleName::SuperAdmin->value, RoleName::PoolAccount->value]))
+        $engineers = User::visibleInDashboard()
             ->when($companyId, fn (Builder $query) => $query->where('company_id', $companyId))
             ->when($workGroup, function ($q) use ($workGroup) {
                 $q->whereHas('group', function ($gq) use ($workGroup) {

@@ -22,6 +22,12 @@ class UserResource extends JsonResource
             'email_verified_at' => $this->email_verified_at,
             'is_verified' => $this->is_verified,
             'is_active' => $this->is_active,
+            'show_in_reports' => (bool) $this->show_in_reports,
+            'show_in_dashboard' => (bool) $this->show_in_dashboard,
+            'show_in_roster' => (bool) $this->show_in_roster,
+            'show_in_whatsapp' => (bool) $this->show_in_whatsapp,
+            'show_in_api' => (bool) $this->show_in_api,
+            'show_in_rotation' => (bool) $this->show_in_rotation,
             'last_active_at' => $this->last_active_at,
             'role' => $this->getRoleNames()->first(),
             'company' => $this->whenLoaded('company', fn () => $this->company === null ? null : [

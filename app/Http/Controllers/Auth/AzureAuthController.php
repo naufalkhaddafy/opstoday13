@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\RoleName;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
@@ -62,8 +63,17 @@ class AzureAuthController extends Controller
                     'password' => bcrypt(Str::random(24)),
                     'is_verified' => false,
                     'is_active' => true,
+                    'show_in_reports' => false,
                 ]);
             }
+        }
+
+        if ($user->hasRole(RoleName::PoolAccount->value)) {
+            return redirect()->route('login')->with('error', 'Akun Pool tidak dapat digunakan untuk login.');
+        }
+
+        if (! $user->is_active) {
+            return redirect()->route('login')->with('error', 'Akun Anda sedang dinonaktifkan. Hubungi Administrator.');
         }
 
         Auth::login($user);

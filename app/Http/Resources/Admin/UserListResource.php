@@ -75,6 +75,12 @@ class UserListResource extends JsonResource
             })(),
             'is_active' => $this->is_active,
             'is_verified' => $this->is_verified,
+            'show_in_reports' => (bool) $this->show_in_reports,
+            'show_in_dashboard' => (bool) $this->show_in_dashboard,
+            'show_in_roster' => (bool) $this->show_in_roster,
+            'show_in_whatsapp' => (bool) $this->show_in_whatsapp,
+            'show_in_api' => (bool) $this->show_in_api,
+            'show_in_rotation' => (bool) $this->show_in_rotation,
             'created_at' => $this->created_at,
         ];
     }
