@@ -63,7 +63,7 @@ export default function ApiDocsIndex({
                                     </Badge>
                                 </div>
                                 <p className="text-sm text-muted-foreground">
-                                    Dokumentasi interaktif endpoint JSON untuk integrasi data engineer, tiket, dan absensi harian.
+                                    Dokumentasi interaktif endpoint JSON untuk integrasi data engineer, tiket, absensi, dan log aktivitas harian.
                                 </p>
                                 <div className="flex flex-wrap gap-3 pt-1 text-xs text-muted-foreground">
                                     <span>
@@ -193,6 +193,8 @@ export default function ApiDocsIndex({
                             onPeriodFieldChange={playground.setPeriodField}
                             paramValues={playground.currentParams}
                             onParamChange={playground.setParamValue}
+                            bodyText={playground.currentBodyText}
+                            onBodyChange={playground.setBodyText}
                             onResetParams={playground.resetCurrentParams}
                             requestUrl={playground.requestUrl}
                             curlCommand={playground.curlCommand}

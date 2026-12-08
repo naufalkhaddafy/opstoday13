@@ -160,6 +160,7 @@ export type DashboardProps = {
         meta: { current_page: number; last_page: number; per_page: number; total: number; from: number | null; to: number | null };
         links: PaginationLink[];
     };
+    daily_activities?: DailyActivityDashboardData;
     analytics?: {
         leaderboard: LeaderboardEntry[];
         lateTrend: Record<string, number>;
@@ -175,6 +176,42 @@ export type DashboardProps = {
             };
         };
     };
+};
+
+export type DailyActivityDashboardItem = {
+    id: number;
+    activity_date: string;
+    activity: string;
+    description: string | null;
+    source: string;
+    shift_name: string | null;
+    user: {
+        id: number;
+        name: string;
+        employee_id: string | null;
+        company: string | null;
+        group: string | null;
+    } | null;
+    created_at: string | null;
+};
+
+export type DailyActivityDashboardSummary = {
+    total: number;
+    active_engineers: number;
+    web_count: number;
+    api_count: number;
+    by_shift: { shift: string; total: number }[];
+    by_engineer: {
+        user_id: number;
+        name: string;
+        employee_id: string | null;
+        total: number;
+    }[];
+};
+
+export type DailyActivityDashboardData = {
+    records: DailyActivityDashboardItem[];
+    summary: DailyActivityDashboardSummary;
 };
 
 export type IssueTrendItem = {

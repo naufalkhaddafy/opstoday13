@@ -75,10 +75,14 @@ use App\Repositories\Eloquent\MailLogRepository;
 use App\Repositories\Contracts\BackupArchiveRepositoryInterface;
 use App\Repositories\Eloquent\BackupArchiveRepository;
 use App\Models\ApiToken;
+use App\Models\DailyActivity;
 use App\Policies\ApiTokenPolicy;
+use App\Policies\DailyActivityPolicy;
 use App\Repositories\Contracts\ApiTokenRepositoryInterface;
+use App\Repositories\Contracts\DailyActivityRepositoryInterface;
 use App\Repositories\Contracts\OpenApiQueryRepositoryInterface;
 use App\Repositories\Eloquent\ApiTokenRepository;
+use App\Repositories\Eloquent\DailyActivityRepository;
 use App\Repositories\Eloquent\OpenApiQueryRepository;
 use App\Services\Mail\MailConfigService;
 use App\Services\Mail\MailLogRecorder;
@@ -133,6 +137,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(BackupArchiveRepositoryInterface::class, BackupArchiveRepository::class);
         $this->app->bind(ApiTokenRepositoryInterface::class, ApiTokenRepository::class);
         $this->app->bind(OpenApiQueryRepositoryInterface::class, OpenApiQueryRepository::class);
+        $this->app->bind(DailyActivityRepositoryInterface::class, DailyActivityRepository::class);
         $this->app->singleton(MailLogRecorder::class);
         $this->app->singleton(MailConfigService::class);
     }
@@ -159,6 +164,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(UserRotation::class, RotationPolicy::class);
         Gate::policy(ApiToken::class, ApiTokenPolicy::class);
+        Gate::policy(DailyActivity::class, DailyActivityPolicy::class);
 
         RateLimiter::for('open-api', function (Request $request): Limit {
             $token = $request->attributes->get('api_token');

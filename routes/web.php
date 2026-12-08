@@ -5,6 +5,7 @@ use App\Http\Controllers\LeaveController;
 use App\Http\Controllers\LeaveApprovalActionController;
 use App\Http\Controllers\PublicDashboardController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\DailyActivityController;
 use App\Http\Controllers\OverallTicketController;
 use App\Http\Controllers\RotationController;
 use App\Http\Controllers\TicketController;
@@ -31,6 +32,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('leaves', LeaveController::class)->parameters([
         'leaves' => 'leave'
     ]);
+    Route::get('daily-activities/export', [DailyActivityController::class, 'export'])
+        ->middleware('throttle:15,1')
+        ->name('daily-activities.export');
+    Route::get('daily-activities', [DailyActivityController::class, 'index'])->name('daily-activities.index');
+    Route::post('daily-activities', [DailyActivityController::class, 'store'])->name('daily-activities.store');
+    Route::put('daily-activities/{dailyActivity}', [DailyActivityController::class, 'update'])->name('daily-activities.update');
+    Route::delete('daily-activities/{dailyActivity}', [DailyActivityController::class, 'destroy'])->name('daily-activities.destroy');
     Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::get('attendance/export', [AttendanceController::class, 'export'])->name('attendance.export');
     Route::get('tickets', [TicketController::class, 'index'])->name('tickets.index');

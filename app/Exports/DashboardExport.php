@@ -40,6 +40,7 @@ class DashboardExport implements WithMultipleSheets
             new Sheets\TicketsSheet($this->dateFrom, $this->dateTo, $this->companyId, $this->search, $this->status, $companyName, $this->workGroups, $this->sortBy, $this->sortDir),
             new Sheets\AttendanceSheet($this->dateFrom, $this->dateTo, $this->companyId, $companyName, $this->workGroups),
             new Sheets\TopIssuesSheet($this->dateFrom, $this->dateTo, $this->companyId, $companyName, $this->workGroups, $this->search, $this->status),
+            new Sheets\DailyActivitiesSheet($this->dateFrom, $this->dateTo, $this->companyId, $companyName, $this->workGroups, $this->search),
         ];
     }
 }

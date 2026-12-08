@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\PublicDashboardPageResource;
 use App\Repositories\Contracts\CompanyRepositoryInterface;
+use App\Repositories\Contracts\DailyActivityRepositoryInterface;
 use App\Repositories\Contracts\TicketDashboardRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Attendance\AttendanceAnalyticsService;
@@ -24,6 +25,7 @@ class PublicDashboardController extends Controller
         private readonly TicketDashboardRepositoryInterface $tickets,
         private readonly CompanyRepositoryInterface $companies,
         private readonly AttendanceAnalyticsService $analyticsService,
+        private readonly DailyActivityRepositoryInterface $dailyActivities,
     ) {}
 
     /**
@@ -78,6 +80,10 @@ class PublicDashboardController extends Controller
                 'ticketStats' => fn () => $this->tickets->globalStats($dateFrom, $dateTo, $companyId, $workGroup, $search, $status),
                 'kpiStats' => fn () => $this->tickets->kpiStats($dateFrom, $dateTo, $companyId, null, null, $workGroup, $search, $status),
                 'initiatives' => fn () => SharePointData::ofType('initiative')->latest('last_synced_at')->get(),
+                'dailyActivities' => fn () => [
+                    'records' => $this->dailyActivities->getForPublicDashboard($dateFrom, $dateTo, $companyId, $workGroup, $search),
+                    'summary' => $this->dailyActivities->getPublicDashboardSummary($dateFrom, $dateTo, $companyId, $workGroup, $search),
+                ],
                 'analytics' => fn () => [
                     'leaderboard' => $this->analyticsService->getDisciplineLeaderboard($leaderboardDateFrom, $leaderboardDateTo, $companyId, $workGroup),
                     'lateTrend' => $this->analyticsService->getLateTrend($dateFrom, $dateTo, $companyId, $workGroup),

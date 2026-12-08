@@ -148,6 +148,52 @@ class OpenApiSpecBuilder
                         'responses' => $this->standardResponses('AttendanceCollectionResponse'),
                     ],
                 ],
+                '/daily-activities' => [
+                    'get' => [
+                        'tags' => ['Daily Activities'],
+                        'summary' => 'Daftar Daily Activity Log Engineer',
+                        'description' => 'Memerlukan scope daily-activities:read.',
+                        'parameters' => [
+                            ...$this->periodFilterParameters(),
+                            ['name' => 'engineer_id', 'in' => 'query', 'schema' => ['type' => 'integer']],
+                            ['name' => 'employee_id', 'in' => 'query', 'schema' => ['type' => 'string', 'maxLength' => 64]],
+                            ['name' => 'company_id', 'in' => 'query', 'schema' => ['type' => 'integer']],
+                            ['name' => 'group_id', 'in' => 'query', 'schema' => ['type' => 'integer']],
+                            ['name' => 'shift_id', 'in' => 'query', 'schema' => ['type' => 'integer']],
+                            ['name' => 'source', 'in' => 'query', 'schema' => ['type' => 'string']],
+                            ['name' => 'search', 'in' => 'query', 'schema' => ['type' => 'string', 'maxLength' => 100]],
+                            ['name' => 'per_page', 'in' => 'query', 'schema' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 25]],
+                        ],
+                        'responses' => $this->standardResponses('DailyActivityCollectionResponse'),
+                    ],
+                    'post' => [
+                        'tags' => ['Daily Activities'],
+                        'summary' => 'Catat Daily Activity Log (Single atau Batch)',
+                        'description' => 'Memerlukan scope daily-activities:write. Mendukung object tunggal atau array activities (maks. 100 item). Shift mendukung shift_id, shift_code, teks bebas (shift / shift_name), atau auto-detect dari roster bila dikosongkan.',
+                        'requestBody' => [
+                            'required' => true,
+                            'content' => [
+                                'application/json' => [
+                                    'schema' => ['$ref' => '#/components/schemas/DailyActivityWritePayload'],
+                                ],
+                            ],
+                        ],
+                        'responses' => [
+                            '201' => [
+                                'description' => 'Daily activity berhasil dicatat',
+                                'content' => [
+                                    'application/json' => [
+                                        'schema' => ['type' => 'object'],
+                                    ],
+                                ],
+                            ],
+                            '401' => ['description' => 'Unauthorized'],
+                            '403' => ['description' => 'Forbidden (scope atau company scope tidak sesuai)'],
+                            '422' => ['description' => 'Validation Error'],
+                            '429' => ['description' => 'Too Many Requests'],
+                        ],
+                    ],
+                ],
             ],
             'components' => [
                 'securitySchemes' => [
@@ -187,6 +233,22 @@ class OpenApiSpecBuilder
                     'TicketCollectionResponse' => ['type' => 'object'],
                     'TicketSingleResponse' => ['type' => 'object'],
                     'AttendanceCollectionResponse' => ['type' => 'object'],
+                    'DailyActivityCollectionResponse' => ['type' => 'object'],
+                    'DailyActivityWritePayload' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'employee_id' => ['type' => 'string', 'example' => 'EMP-001'],
+                            'engineer_id' => ['type' => 'integer'],
+                            'activity_date' => ['type' => 'string', 'format' => 'date', 'example' => '2026-12-08'],
+                            'activity' => ['type' => 'string', 'example' => 'Preventive Maintenance Switch Core'],
+                            'description' => ['type' => 'string', 'nullable' => true],
+                            'shift_id' => ['type' => 'integer', 'nullable' => true],
+                            'shift_code' => ['type' => 'string', 'nullable' => true],
+                            'shift_name' => ['type' => 'string', 'nullable' => true, 'example' => 'Shift Pagi'],
+                            'source' => ['type' => 'string', 'nullable' => true, 'example' => 'api'],
+                            'activities' => ['type' => 'array', 'items' => ['type' => 'object']],
+                        ],
+                    ],
                 ],
             ],
         ];

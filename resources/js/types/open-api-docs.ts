@@ -27,14 +27,15 @@ export interface ApiEndpointParamDoc {
 
 export interface ApiEndpointDefinition {
     id: string;
-    method: 'GET';
+    method: 'GET' | 'POST';
     path: string;
     title: string;
-    tag: 'Engineers' | 'Tickets' | 'Attendance';
+    tag: 'Engineers' | 'Tickets' | 'Attendance' | 'Daily Activities';
     requiredScopes: string[];
     description: string;
     supportsPeriodFilter: boolean;
     parameters: ApiEndpointParamDoc[];
+    defaultBody?: string;
     sampleResponse: Record<string, unknown>;
 }
 

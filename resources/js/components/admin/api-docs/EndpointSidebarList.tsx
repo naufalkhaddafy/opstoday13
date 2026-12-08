@@ -8,7 +8,12 @@ interface EndpointSidebarListProps {
     onSelect: (endpointId: string) => void;
 }
 
-const TAG_ORDER: ApiEndpointDefinition['tag'][] = ['Engineers', 'Tickets', 'Attendance'];
+const TAG_ORDER: ApiEndpointDefinition['tag'][] = [
+    'Engineers',
+    'Tickets',
+    'Attendance',
+    'Daily Activities',
+];
 
 export function EndpointSidebarList({
     endpoints,
@@ -32,6 +37,10 @@ export function EndpointSidebarList({
                         <div className="space-y-1">
                             {items.map((endpoint) => {
                                 const isActive = endpoint.id === selectedId;
+                                const methodBadgeClass =
+                                    endpoint.method === 'POST'
+                                        ? 'border-amber-600/40 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                                        : 'border-emerald-600/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300';
 
                                 return (
                                     <button
@@ -48,7 +57,10 @@ export function EndpointSidebarList({
                                         <div className="flex items-center justify-between gap-2">
                                             <Badge
                                                 variant="outline"
-                                                className="border-emerald-600/40 bg-emerald-500/15 px-1.5 py-0 font-mono text-[10px] font-semibold text-emerald-800 dark:text-emerald-300"
+                                                className={cn(
+                                                    'px-1.5 py-0 font-mono text-[10px] font-semibold',
+                                                    methodBadgeClass
+                                                )}
                                             >
                                                 {endpoint.method}
                                             </Badge>

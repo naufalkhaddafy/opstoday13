@@ -11,6 +11,8 @@ class ApiToken extends Model
         'engineers:read',
         'tickets:read',
         'attendance:read',
+        'daily-activities:read',
+        'daily-activities:write',
     ];
 
     /**

@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\Shift;
 use App\Repositories\Contracts\ShiftRepositoryInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ShiftRepository implements ShiftRepositoryInterface
@@ -33,6 +34,13 @@ class ShiftRepository implements ShiftRepositoryInterface
             ->latest()
             ->paginate(15)
             ->withQueryString();
+    }
+
+    public function all(): Collection
+    {
+        return Shift::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'code']);
     }
 
     public function find(int $id): Shift

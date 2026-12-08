@@ -161,6 +161,14 @@ class User extends Authenticatable
         return $this->hasMany(RotationEvaluation::class, 'evaluator_id');
     }
 
+    /**
+     * @return HasMany<DailyActivity, $this>
+     */
+    public function dailyActivities(): HasMany
+    {
+        return $this->hasMany(DailyActivity::class);
+    }
+
     public function markLastActive(): void
     {
         $this->newQuery()

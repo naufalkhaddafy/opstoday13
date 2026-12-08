@@ -69,6 +69,16 @@ const ABILITY_OPTIONS = [
         label: 'attendance:read',
         description: 'Record & ringkasan absensi harian engineer',
     },
+    {
+        value: 'daily-activities:read',
+        label: 'daily-activities:read',
+        description: 'Membaca daftar & detail log aktivitas harian engineer',
+    },
+    {
+        value: 'daily-activities:write',
+        label: 'daily-activities:write',
+        description: 'Menambahkan log aktivitas harian (single / batch) via API',
+    },
 ];
 
 function formatDateTime(value: string | null): string {

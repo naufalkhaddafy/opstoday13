@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.12.0] - 2026-12-08
+
+### Added
+
+- **Operational Daily Activity Log**: Added a dedicated **Daily Activity Log** page under the Operational menu so engineers, supervisors, and super admins can record, filter, search, edit, delete, and export daily work activities to Excel with date, activity title, description, input source, shift, and team member details.
+- **Flexible Shift Entry**: Enabled choosing an existing shift, entering a custom shift label freely, or letting the system detect the shift automatically from the team member's work schedule for that date.
+- **External Activity Submissions & Sync**: Added support for external tools to send single or bulk daily activity entries and retrieve recorded logs using Open API tokens with dedicated read and write permissions in System Configuration.
+- **Interactive API Testing Support**: Updated the Open API documentation page so administrators can test submitting activity data directly from the browser using an editable sample request and ready-to-copy command examples.
+- **Public Dashboard Additional Activity Modal & Excel Export**: Added an **Additional Activity** button showing the activity count on each engineer card inside the **Ticket Overview** tab to open a popup window displaying that engineer's activity records, and added a **Daily Activities** worksheet to the Public Dashboard Excel export alongside a standalone Excel export on the Operational page.
+
+### Security
+
+- **Role & Company Access Safeguards**: Restricted activity editing and deletion so engineers can only change their own records while supervisors are limited to members of their own company, enforced permission and company boundaries on external submissions, and prevented unsafe formula characters from executing in exported Excel files.
+
 ## [v1.11.0] - 2026-12-07
 
 ### Added

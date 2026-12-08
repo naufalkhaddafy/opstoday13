@@ -1,9 +1,10 @@
+import { ArrowRightCircle, CalendarClock, CheckCircle2, ClipboardList, Clock, PlusCircle, Timer } from 'lucide-react';
 import React from 'react';
-import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CalendarClock, CheckCircle2, Timer, Clock, ArrowRightCircle, PlusCircle } from 'lucide-react';
-import { EngineerSummary, EmployeeStatus } from '@/types/dashboard';
-import { formatShiftName, attendanceBadge } from './helpers';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import type { EmployeeStatus, EngineerSummary } from '@/types/dashboard';
+import { attendanceBadge, formatShiftName } from './helpers';
 
 const TICKET_CHART_COLORS = {
     assigned: '#1B5E20', // Green 900
@@ -19,9 +20,11 @@ type EngineerCardProps = {
     periodDateStr?: string;
     companyName?: string;
     slaHighTicketLoad?: number;
+    dailyLogCount?: number | null;
+    onOpenDailyLog?: () => void;
 };
 
-export function EngineerCard({ engineer, attendance, variant = 'combined', periodDateStr, companyName, slaHighTicketLoad }: EngineerCardProps) {
+export function EngineerCard({ engineer, attendance, variant = 'combined', periodDateStr, companyName, slaHighTicketLoad, dailyLogCount, onOpenDailyLog }: EngineerCardProps) {
     const initials = engineer.name
         .split(' ')
         .slice(0, 2)
@@ -232,6 +235,26 @@ export function EngineerCard({ engineer, attendance, variant = 'combined', perio
                                     {attendance?.period_stats?.scheduled_working_days ?? 0} Days
                                 </p>
                             </div>
+                        </div>
+                    )}
+
+                    {onOpenDailyLog && (
+                        <div className="mt-3 border-t pt-3">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={onOpenDailyLog}
+                                className="h-8 w-full justify-between border-[#2E7D32]/30 text-xs hover:bg-emerald-500/10 hover:text-[#1B5E20] dark:hover:text-[#4CAF50]"
+                            >
+                                <span className="flex items-center gap-1.5 font-medium">
+                                    <ClipboardList className="h-3.5 w-3.5 text-[#2E7D32] dark:text-[#4CAF50]" />
+                                    Additional Activity
+                                </span>
+                                <Badge variant="secondary" className="font-mono text-[11px]">
+                                    {dailyLogCount ?? '...'}
+                                </Badge>
+                            </Button>
                         </div>
                     )}
                 </div>

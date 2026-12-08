@@ -29,10 +29,29 @@ export function useOpenApiPlayground({ baseUrl, endpoint }: UseOpenApiPlayground
     const [periodMode, setPeriodMode] = useState<PeriodFilterMode>('month_year');
     const [periodValues, setPeriodValues] = useState<Record<string, string>>(getDefaultPeriodValues);
     const [paramValues, setParamValues] = useState<Record<string, Record<string, string>>>({});
+    const [bodyTexts, setBodyTexts] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [response, setResponse] = useState<PlaygroundResponseState | null>(null);
     const abortRef = useRef<AbortController | null>(null);
+
+    const currentBodyText = useMemo(() => {
+        if (bodyTexts[endpoint.id] !== undefined) {
+            return bodyTexts[endpoint.id];
+        }
+
+        return endpoint.defaultBody ?? '';
+    }, [bodyTexts, endpoint.defaultBody, endpoint.id]);
+
+    const setBodyText = useCallback(
+        (value: string) => {
+            setBodyTexts((prev) => ({
+                ...prev,
+                [endpoint.id]: value,
+            }));
+        },
+        [endpoint.id]
+    );
 
     const currentParams = useMemo(() => {
         const stored = paramValues[endpoint.id] ?? {};
@@ -75,6 +94,12 @@ export function useOpenApiPlayground({ baseUrl, endpoint }: UseOpenApiPlayground
 
             return next;
         });
+        setBodyTexts((prev) => {
+            const next = { ...prev };
+            delete next[endpoint.id];
+
+            return next;
+        });
         setPeriodValues(getDefaultPeriodValues());
         setErrorMessage(null);
     }, [endpoint.id]);
@@ -97,20 +122,20 @@ export function useOpenApiPlayground({ baseUrl, endpoint }: UseOpenApiPlayground
                 searchParams.set('date', periodValues.date);
             } else if (periodMode === 'date_range') {
                 if (periodValues.date_from) {
-searchParams.set('date_from', periodValues.date_from);
-}
+                    searchParams.set('date_from', periodValues.date_from);
+                }
 
                 if (periodValues.date_to) {
-searchParams.set('date_to', periodValues.date_to);
-}
+                    searchParams.set('date_to', periodValues.date_to);
+                }
             } else if (periodMode === 'month_year') {
                 if (periodValues.year) {
-searchParams.set('year', periodValues.year);
-}
+                    searchParams.set('year', periodValues.year);
+                }
 
                 if (periodValues.month) {
-searchParams.set('month', periodValues.month);
-}
+                    searchParams.set('month', periodValues.month);
+                }
             }
         }
 
@@ -149,14 +174,30 @@ searchParams.set('month', periodValues.month);
                 ? `Authorization: Bearer ${displayToken}`
                 : `X-Api-Key: ${displayToken}`;
 
+        if (endpoint.method === 'POST') {
+            const safeBody = (currentBodyText || '{}').replace(/'/g, `'\\''`);
+
+            return `curl -s -X POST \\\n  -H "Accept: application/json" \\\n  -H "Content-Type: application/json" \\\n  -H "${authHeader}" \\\n  -d '${safeBody}' \\\n  "${requestUrl}"`;
+        }
+
         return `curl -s -X GET \\\n  -H "Accept: application/json" \\\n  -H "${authHeader}" \\\n  "${requestUrl}"`;
-    }, [authHeaderMode, bearerToken, requestUrl]);
+    }, [authHeaderMode, bearerToken, currentBodyText, endpoint.method, requestUrl]);
 
     const executeRequest = useCallback(async () => {
         if (hasUnfilledPathParam) {
             setErrorMessage('Mohon isi seluruh Path Parameter yang wajib terlebih dahulu.');
 
             return;
+        }
+
+        if (endpoint.method === 'POST') {
+            try {
+                JSON.parse(currentBodyText || '{}');
+            } catch {
+                setErrorMessage('Request Body bukan format JSON yang valid. Mohon periksa kembali.');
+
+                return;
+            }
         }
 
         abortRef.current?.abort();
@@ -169,6 +210,10 @@ searchParams.set('month', periodValues.month);
         const headers: Record<string, string> = {
             Accept: 'application/json',
         };
+
+        if (endpoint.method === 'POST') {
+            headers['Content-Type'] = 'application/json';
+        }
 
         const trimmedToken = bearerToken.trim();
 
@@ -184,8 +229,9 @@ searchParams.set('month', periodValues.month);
 
         try {
             const res = await fetch(requestUrl, {
-                method: 'GET',
+                method: endpoint.method,
                 headers,
+                body: endpoint.method === 'POST' ? currentBodyText || '{}' : undefined,
                 signal: controller.signal,
             });
 
@@ -228,7 +274,7 @@ searchParams.set('month', periodValues.month);
         } finally {
             setLoading(false);
         }
-    }, [authHeaderMode, bearerToken, hasUnfilledPathParam, requestUrl]);
+    }, [authHeaderMode, bearerToken, currentBodyText, endpoint.method, hasUnfilledPathParam, requestUrl]);
 
     return {
         bearerToken,
@@ -241,6 +287,8 @@ searchParams.set('month', periodValues.month);
         setPeriodField,
         currentParams,
         setParamValue,
+        currentBodyText,
+        setBodyText,
         resetCurrentParams,
         requestUrl,
         curlCommand,

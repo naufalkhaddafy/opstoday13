@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\TicketStatus;
 use App\Models\Company;
+use App\Models\DailyActivity;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Attendance\DailyAttendanceSummarizer;
@@ -138,6 +139,30 @@ class PublicDashboardPageResource extends JsonResource
                         'to' => $tickets->lastItem(),
                     ],
                     'links' => $tickets->linkCollection()->toArray(),
+                ];
+            }),
+            'daily_activities' => Inertia::defer(function () {
+                $closure = $this->resource['dailyActivities'] ?? fn () => ['records' => collect([]), 'summary' => []];
+                $bundle = $closure();
+
+                return [
+                    'records' => $bundle['records']->map(static fn (DailyActivity $item): array => [
+                        'id' => $item->id,
+                        'activity_date' => $item->activity_date?->toDateString(),
+                        'activity' => $item->activity,
+                        'description' => $item->description,
+                        'source' => $item->source,
+                        'shift_name' => $item->resolvedShiftLabel(),
+                        'user' => $item->user ? [
+                            'id' => $item->user->id,
+                            'name' => $item->user->name,
+                            'employee_id' => $item->user->employee_id,
+                            'company' => $item->user->company?->name,
+                            'group' => $item->user->group?->name,
+                        ] : null,
+                        'created_at' => $item->created_at?->toIso8601String(),
+                    ])->values()->all(),
+                    'summary' => $bundle['summary'],
                 ];
             }),
         ];

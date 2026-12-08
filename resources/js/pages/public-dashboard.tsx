@@ -27,6 +27,7 @@ export default function PublicDashboard({
     engineers,
     leaderboard_engineers,
     tickets,
+    daily_activities,
     analytics,
     holiday_name,
     initiatives = [],
@@ -180,6 +181,8 @@ export default function PublicDashboard({
                                 attendance={attendance}
                                 attendanceByUserId={attendanceByUserId}
                                 slaHighTicketLoad={filters.slaHighTicketLoad}
+                                dailyActivities={daily_activities}
+                                periodLabel={date}
                             />
                             <TicketsTableSection
                                 searchQuery={searchQuery}

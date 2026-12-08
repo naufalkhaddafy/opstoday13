@@ -23,6 +23,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import type { ApiCompanyOption } from '@/types/api-token';
 import type {
     ApiEndpointDefinition,
@@ -41,6 +43,8 @@ interface EndpointPlaygroundPanelProps {
     onPeriodFieldChange: (field: string, value: string) => void;
     paramValues: Record<string, string>;
     onParamChange: (paramName: string, value: string) => void;
+    bodyText: string;
+    onBodyChange: (value: string) => void;
     onResetParams: () => void;
     requestUrl: string;
     curlCommand: string;
@@ -76,6 +80,8 @@ export function EndpointPlaygroundPanel({
     onPeriodFieldChange,
     paramValues,
     onParamChange,
+    bodyText,
+    onBodyChange,
     onResetParams,
     requestUrl,
     curlCommand,
@@ -109,6 +115,20 @@ export function EndpointPlaygroundPanel({
         return 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-400';
     };
 
+    const methodBadgeClass =
+        endpoint.method === 'POST'
+            ? 'border-amber-600/40 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+            : 'border-emerald-600/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300';
+
+    const formatRequestBody = () => {
+        try {
+            const parsed = JSON.parse(bodyText || '{}');
+            onBodyChange(JSON.stringify(parsed, null, 2));
+        } catch {
+            // Leave text intact if not valid JSON yet
+        }
+    };
+
     return (
         <div className="space-y-5">
             <Card>
@@ -117,7 +137,7 @@ export function EndpointPlaygroundPanel({
                         <div className="flex flex-wrap items-center gap-2">
                             <Badge
                                 variant="outline"
-                                className="border-emerald-600/40 bg-emerald-500/15 font-mono text-xs font-semibold text-emerald-800 dark:text-emerald-300"
+                                className={cn('font-mono text-xs font-semibold', methodBadgeClass)}
                             >
                                 {endpoint.method}
                             </Badge>
@@ -308,27 +328,72 @@ export function EndpointPlaygroundPanel({
                         </div>
                     )}
 
-                    <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold">Parameter Endpoint</h3>
-                            <Button type="button" variant="ghost" size="sm" onClick={onResetParams} className="h-7 text-xs">
-                                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                                Reset Parameter
-                            </Button>
+                    {endpoint.method === 'POST' && (
+                        <div className="space-y-2.5 rounded-lg border bg-muted/20 p-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <Label htmlFor="playground-request-body" className="text-sm font-semibold">
+                                    Request Body (JSON)
+                                </Label>
+                                <div className="flex items-center gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={formatRequestBody}
+                                        className="h-7 text-xs"
+                                    >
+                                        Rapikan JSON
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={onResetParams}
+                                        className="h-7 text-xs"
+                                    >
+                                        <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                                        Reset Default
+                                    </Button>
+                                </div>
+                            </div>
+                            <Textarea
+                                id="playground-request-body"
+                                value={bodyText}
+                                onChange={(e) => onBodyChange(e.target.value)}
+                                rows={11}
+                                spellCheck={false}
+                                className="font-mono text-xs leading-relaxed bg-background"
+                                placeholder="{ ... }"
+                            />
+                            <p className="text-[11px] text-muted-foreground">
+                                Mendukung payload single object maupun batch <code className="font-mono">{`{ "activities": [...] }`}</code> (maks. 100 item).
+                            </p>
                         </div>
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                            {endpoint.parameters.map((param) => (
-                                <ParameterFieldInput
-                                    key={`${endpoint.id}-${param.name}`}
-                                    param={param}
-                                    value={paramValues[param.name] ?? ''}
-                                    enums={enums}
-                                    companies={companies}
-                                    onChange={(val) => onParamChange(param.name, val)}
-                                />
-                            ))}
+                    )}
+
+                    {endpoint.parameters.length > 0 && (
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-sm font-semibold">Parameter Endpoint</h3>
+                                <Button type="button" variant="ghost" size="sm" onClick={onResetParams} className="h-7 text-xs">
+                                    <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                                    Reset Parameter
+                                </Button>
+                            </div>
+                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                {endpoint.parameters.map((param) => (
+                                    <ParameterFieldInput
+                                        key={`${endpoint.id}-${param.name}`}
+                                        param={param}
+                                        value={paramValues[param.name] ?? ''}
+                                        enums={enums}
+                                        companies={companies}
+                                        onChange={(val) => onParamChange(param.name, val)}
+                                    />
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </CardContent>
             </Card>
 

@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, Users, Building, CalendarClock, CalendarRange, TerminalSquare, Ticket as TicketIcon, Activity, ArrowLeft, Settings, MonitorSmartphone, Bot, CheckCircle2, ArrowRightLeft, UserCheck, FileCheck, Briefcase, MapPin, Mail, ScrollText, DatabaseBackup } from 'lucide-react';
+import { BookOpen, ClipboardList, FolderGit2, LayoutGrid, Users, Building, CalendarClock, CalendarRange, TerminalSquare, Ticket as TicketIcon, Activity, ArrowLeft, Settings, MonitorSmartphone, Bot, CheckCircle2, ArrowRightLeft, UserCheck, FileCheck, Briefcase, MapPin, Mail, ScrollText, DatabaseBackup } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -52,6 +52,11 @@ const rosterItems: NavItem[] = [
         title: 'Attendance Overview',
         href: AttendanceController.index().url,
         icon: CalendarClock,
+    },
+    {
+        title: 'Daily Activity Log',
+        href: '/daily-activities',
+        icon: ClipboardList,
     },
     {
         title: 'Ticket Overview',
